@@ -1,8 +1,9 @@
 # Handful / Forkful
 
-Two six-second 3D parodies use the same clock at 24 fps. The local bundle is
-`.artifacts/spaghetti-twins/`. Open either packed Blender file in rendered
-camera view. Frame 60 shows the fork pose. Start playback at frame 1.
+Both six-second 3D parodies have 288 individually rendered poses at 48 fps.
+The current local bundle is `.artifacts/second-helping/`. The earlier 24 fps
+cut stays in `.artifacts/spaghetti-twins/`. Open either new packed Blender file
+in rendered camera view. Frame 119 shows the fork pose. Play from frame 1.
 
 | Movie | Scene | Action |
 | --- | --- | --- |
@@ -31,7 +32,13 @@ handful compresses with each bite.
 ## Rebuild
 
 The [recipe](../dcc/shorts/spaghetti_twins/shoot.py) owns the baked scenes.
-Change [timing](../dcc/shorts/spaghetti_twins/timing.py) for both performances.
+[Movement](../dcc/shorts/spaghetti_twins/timing.py) and
+[facial expressions](../dcc/shorts/spaghetti_twins/expression.py) share
+[cues](../dcc/shorts/spaghetti_twins/cues.py) in the original 24 Hz timebase.
+One cue interval spans two rendered frames. Use `frame_at` to find a cue in
+Blender. The gaze leads the eyebrow lift, the jaw shifts sideways on each
+chew and the shoulders follow a separate curve. Loose noodles swing in
+response to the acceleration of the hand.
 The [fork](../dcc/shorts/spaghetti_twins/noodles.py) and
 [handful](../dcc/shorts/spaghetti_twins/handful.py) have separate paths.
 
@@ -43,7 +50,7 @@ Reopening either packed scene for rendering requires no external art.
 
 ```sh
 src=dcc/shorts/spaghetti_twins
-out=.artifacts/spaghetti-replay
+out=.artifacts/second-helping-replay
 work="$out/work"
 python3.12 "$src/prepare.py" "$archives" "$work/stage"
 python3.12 "$src/check.py" "$work/stage"
@@ -56,7 +63,7 @@ shoot_spaghetti() {
 shoot_spaghetti "$out" --save --audio "$work/forkful.wav"
 shoot_spaghetti "$out" --comic --save --audio "$work/handful.wav"
 
-for first in $(seq 1 12 144)
+for first in $(seq 1 12 288)
 do
   last=$((first + 11))
   shoot_spaghetti "$work/forkful-master" --load "$out/Forkful.blend" \

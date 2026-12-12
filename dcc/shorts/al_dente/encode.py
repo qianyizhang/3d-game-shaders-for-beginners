@@ -12,7 +12,7 @@ from motion import FPS, LAST
 from sound import RATE
 
 
-def inspect(path, *, count=LAST, size=None):
+def inspect(path, *, count=LAST, size=None, fps=FPS):
     meta = json.loads(
         subprocess.check_output(
             [
@@ -33,7 +33,7 @@ def inspect(path, *, count=LAST, size=None):
     if (
         video["codec_name"] != "h264"
         or video["pix_fmt"] != "yuv420p"
-        or Fraction(video["avg_frame_rate"]) != FPS
+        or Fraction(video["avg_frame_rate"]) != fps
         or int(video["nb_frames"]) != count
         or (size is None and video["width"] * 9 != video["height"] * 16)
         or (size is not None and (video["width"], video["height"]) != size)
@@ -41,7 +41,7 @@ def inspect(path, *, count=LAST, size=None):
         raise ValueError(f"Unexpected picture format: {video}")
     if sound["codec_name"] != "aac" or sound["channels"] != 2 or int(sound["sample_rate"]) != RATE:
         raise ValueError(f"Unexpected soundtrack: {sound}")
-    if any(abs(float(stream["duration"]) - count / FPS) > 0.002 for stream in meta):
+    if any(abs(float(stream["duration"]) - count / fps) > 0.002 for stream in meta):
         raise ValueError("Picture and sound do not cover the take.")
     subprocess.run(
         ["ffmpeg", "-v", "error", "-xerror", "-i", str(path), "-map", "0", "-f", "null", "-"],
@@ -50,7 +50,7 @@ def inspect(path, *, count=LAST, size=None):
     return meta
 
 
-def check_inputs(frames, mix, count):
+def check_inputs(frames, mix, count, *, fps=FPS):
     expected = {f"{n:04d}.png" for n in range(1, count + 1)}
     actual = {f.name for f in frames.glob("*.png") if f.is_file()}
     if expected != actual:
@@ -59,7 +59,7 @@ def check_inputs(frames, mix, count):
         if (audio.getnchannels(), audio.getframerate(), audio.getnframes()) != (
             2,
             RATE,
-            count * RATE // FPS,
+            count * RATE // fps,
         ):
             raise ValueError("The mix must span the full take in 48 kHz stereo.")
 
@@ -91,7 +91,7 @@ def encode(frames, mix, output):
     return mux(inputs, output, "Al Dente", "Original 3D animation. Fictional character.", LAST, None)
 
 
-def mux(inputs, output, title, comment, count, size):
+def mux(inputs, output, title, comment, count, size, *, fps=FPS):
     """Only replace a previous cut after both tracks pass a full decode."""
     with tempfile.TemporaryDirectory(dir=output.parent) as folder:
         result = Path(folder) / "verified.mp4"
@@ -133,7 +133,7 @@ def mux(inputs, output, title, comment, count, size):
             ],
             check=True,
         )
-        streams = inspect(result, count=count, size=size)
+        streams = inspect(result, count=count, size=size, fps=fps)
         result.replace(output)
     return streams
 

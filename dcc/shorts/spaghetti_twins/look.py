@@ -9,7 +9,8 @@ import studio as s
 from performer import smooth, unit
 from cast import cast, SKIN, SUIT, EYE_CENTER
 import complexion
-from timing import camera, END
+from timing import camera
+from cues import END, FPS
 
 
 def skin(root):
@@ -229,8 +230,9 @@ def actor(takes, root, comic):
 def set_up(takes, comic):
     sc = s.setup()
     sc.frame_end = END
+    sc.render.fps = FPS
     sc.render.resolution_x = sc.render.resolution_y = 1080
-    sc.render.motion_blur_shutter = 0.43 if comic else 0.34
+    sc.render.motion_blur_shutter = 0.62 if comic else 0.55
     col = s.group("00   |   Portrait lens")
     data = bpy.data.cameras.new("Table for one")
     data.lens = 84.5 if not comic else 69

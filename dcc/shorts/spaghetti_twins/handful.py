@@ -6,7 +6,8 @@ import bpy
 from motion import LIP, pulse
 from performer import smooth, rotate
 from timing import HANDFUL
-from noodles import sample
+from cues import BITES, reach, tick
+from noodles import sample, swing_offsets
 import studio as s
 
 
@@ -66,27 +67,28 @@ def coils():
 
 
 def tug(a, base):
-    f = a.frame
-    heft = sum(pulse(f, c, 5.8) for c in [40, 73, 105])
+    f = tick(a.frame)
+    heft = reach(f - 0.8)
     # Compress the mass on contact and let it rebound out of phase.
-    count = sum(smooth((f - c) / 7) for c in (39, 72, 104))
+    count = sum(smooth((f - c + 1) / 9) for c in BITES)
     local = base * (1 - count * 0.088)
     local = local * np.array([1 + heft * 0.13, 1 - 0.22 * heft, 1 - 0.14 * heft])
-    local[:, :, 2] += np.sin(0.38 * f + 0.16 * base[:, :, 0] + base[:, :, 1] * 0.05) * (2.1 + heft)
+    local[:, :, 2] += np.sin(0.22 * f + 0.16 * base[:, :, 0] + base[:, :, 1] * 0.05) * (0.83 + heft)
     local[:, :, 2] -= count * 1.2
-    local[:, :, 1] += 2.8 * np.cos(f * 0.26 + 0.06 * base[:, :, 2])
+    local[:, :, 1] += 1.45 * np.cos(f * 0.17 + 0.06 * base[:, :, 2])
     return a.fork(HANDFUL + local)
 
 
 def strings(a):
-    f = a.frame
+    f = tick(a.frame)
     ball = a.fork(HANDFUL)
     paths = []
     for i in range(10):
         start = ball + [28 * cos(i * 4.0), -15 - 14 * sin(i * 2.0), 13]
-        length = 48 + 40 * (0.5 + 0.5 * cos(i * 2.8)) + 18 * sin(i + 0.24 * f)
-        drift = sin(f * 0.32 + i * 1.1)
-        end = start + [26 * drift, -16, -length]
+        length = 48 + 40 * (0.5 + 0.5 * cos(i * 2.8)) + 7 * sin(i + 0.15 * f)
+        swing = swing_offsets(True)[a.frame - 1, i % 4]
+        drift = 0.35 * sin(f * 0.17 + i * 1.1) + swing[0] / 22
+        end = start + [21 * drift, -16 + 0.68 * swing[1], -length]
         paths.append(
             sample(
                 [
@@ -102,15 +104,17 @@ def strings(a):
         )
     for i in range(6):
         pos = ball + [(i - 2) * 6, 9, 21 + sin(i) * 7]
-        bite = max(smooth((f - c + 7) / 6) * (1 - smooth((f - c - 10 - i) / 9)) for c in [40, 73, 105])
+        bite = max(smooth((f - c + 7) / 6) * (1 - smooth((f - c - 10 - i) / 9)) for c in BITES)
         # The last dangling thread sticks to the lip after the third bite.
-        sticky = smooth((f - 104) / 5) if i == 2 else 0.0
+        sticky = smooth((f - BITES[-1]) / 7) if i == 2 else 0.0
         hold = max(sticky, bite)
-        lip = a.world(LIP + [(i - 2.5) * 3.2, 0, -3.5 - 8 * sum(pulse(f, c, 5.0) for c in [40, 73, 105])])
-        whip = sin(0.35 * f + 1.9 * i)
+        lip = a.world(LIP + [(i - 2.5) * 3.2, 0, -3.5 - 8 * sum(pulse(f, c, 5.0) for c in BITES)])
+        whip = 0.7 * sin(0.21 * f + 1.9 * i)
         top = pos + [13 * whip, -12, 3]
         start = top * (1 - hold) + lip * hold
-        dest = pos * (1 - sticky) + sticky * (lip + [38 * sin(f * 0.31), -48, -97 + 13 * whip])
+        dest = pos * (1 - sticky) + sticky * (
+            lip + [28 * sin((f - 110) * 0.26) * np.exp(-max(0, f - 113) / 21), -48, -97 + 7 * whip]
+        )
         mid = (start + dest) * 0.5 + [17 * whip, -19, -10]
         paths.append(sample([start, start + [0, -14, -2], mid, dest + [8, -13, 16], dest], 38))
     return np.stack(paths)

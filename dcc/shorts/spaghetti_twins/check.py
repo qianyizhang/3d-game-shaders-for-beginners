@@ -12,13 +12,14 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "al_dente"))
 from cast import cast
 from finish import export
-from motion import FPS
+from cues import FPS, END, HERO, BITES, frame_at, tick
 from noodles import forkful, FINISH
-from timing import END, HERO, HANDFUL, take
+from timing import HANDFUL, take
+from motion import hand_frame
 
 
 class Takes(unittest.TestCase):
-    source = Path(".artifacts/spaghetti-twins/work/stage")
+    source = Path(".artifacts/second-helping/work/stage")
 
     def test_performances(self):
         for comic in (False, True):
@@ -34,26 +35,60 @@ class Takes(unittest.TestCase):
                     self.assertTrue(np.isfinite(pts).all(), (comic, f))
                 if comic:
                     gap = np.linalg.norm(a.fork(HANDFUL) - a.pivot)
-                    if f in (40, 73, 105):
+                    if tick(f) in BITES:
                         self.assertLess(gap, 63)
-                    if f in (1, 144):
+                    if f in (1, END):
                         self.assertGreater(gap, 118)
                 else:
                     self.assertLess(abs(a.gaze[0]), 17)
+
+    def test_motion_between_keys(self):
+        # The largest change in velocity must stay small across handoffs.
+        # A duplicated pose followed by a catch-up step also fails here.
+        self.assertEqual((FPS, END), (48, 288))
+        for comic in (False, True):
+            poses = [take(f, comic) for f in range(1, END + 1)]
+            grip = np.diag([1, -1, -1]) if comic else hand_frame()
+            wrist = [-117, 0, 0] - grip @ [121, 22, -36]
+            for name, points, limit in [
+                ("head mm", [a.pivot for a in poses], 0.65),
+                ("wrist mm", [a.fork(wrist) for a in poses], 0.8),
+                ("gaze degrees", [a.gaze for a in poses], 0.85),
+                ("jaw weight", [[a.face["jawOpen"]] for a in poses], 0.02),
+                (
+                    "smile weights",
+                    [[a.face["mouthSmileLeft"], a.face["mouthSmileRight"]] for a in poses],
+                    0.006,
+                ),
+            ]:
+                acceleration = np.linalg.norm(np.diff(points, n=2, axis=0), axis=1)
+                self.assertLess(acceleration.max(), limit, (comic, name, int(acceleration.argmax()) + 2))
+
+    def test_delayed_reaction(self):
+        # Finish the look up before lifting the brow. Let one side of the
+        # mouth lead and the cheek catch up once the smile has formed.
+        glance = take(frame_at(49))
+        self.assertLess(glance.gaze[1], 0)
+        self.assertGreater(take(HERO).face["browOuterUpRight"], glance.face["browOuterUpRight"] + 0.2)
+        start = take(frame_at(125)).face
+        end = take(frame_at(136)).face
+        self.assertGreater(start["mouthSmileRight"], start["mouthSmileLeft"] + 0.08)
+        self.assertGreater(end["cheekSquintRight"], start["cheekSquintRight"])
+        self.assertGreater(end["mouthSmileLeft"], start["mouthSmileLeft"])
 
     def test_bite(self):
         actor = cast(self.source, take(1).face, False)
         anchors = np.searchsorted(actor.skin[0], [468, 493])
         for frame, sign in ((29, -1), (40, 1), (53, -1)):
-            a = take(frame)
+            a = take(frame_at(frame))
             self.assertGreater(sign * ((a.tip - a.pivot) @ a.head)[1], 10)
         earlier = None
-        for f in range(1, max(FINISH) + 1):
+        for f in range(1, frame_at(max(FINISH)) + 1):
             a = take(f)
             strands, radii = forkful(a)
             self.assertTrue(np.isfinite(strands).all())
             self.assertEqual(strands.shape, (10, 76, 3))
-            if 39 <= f <= 86:
+            if 39 <= tick(f) <= 86:
                 lip = (actor.pose(a)[0][anchors] - a.pivot) @ a.head
                 roots = (strands[:4, 0] - a.pivot) @ a.head
                 self.assertTrue((roots[:, 1] > 0).all())
@@ -62,7 +97,7 @@ class Takes(unittest.TestCase):
             if f == HERO:
                 self.assertTrue((radii > 1).all())
                 self.assertLess(strands[:4, -1, 2].max(), 52)
-            if f >= 69:
+            if tick(f) >= 69:
                 lengths = np.linalg.norm(np.diff(strands[:4], axis=1), axis=2).sum(1)
                 if earlier is not None:
                     self.assertTrue((lengths <= earlier + 0.001).all(), f)

@@ -1,8 +1,9 @@
 """Shape and rig for the two takes, in MakeHuman millimetres."""
 
 import numpy as np
-from performer import Diner, Portrait, smooth, unit, aim
+from performer import Diner, Portrait, smooth, unit, aim, rotate
 from motion import hand_frame
+from cues import tick, soft
 
 EYE_CENTER = 33.5
 SUIT = "male_casualsuit06"
@@ -117,6 +118,17 @@ def cast(root, channels, comic):
         person.channels["cheekPuff"][:, 1] -= 12 * bulge
         for channel in ("browOuterUpRight", "browOuterUpLeft", "browInnerUp"):
             person.channels[channel] *= 1.63
+    # Uncurl the two supporting fingers as the utensil settles. Keep the
+    # thumb and gripping fingers in contact with the handle or handful.
+    person.release = np.zeros_like(person.right_hand)
+    wrist = model.bones["wrist.R"][0]
+    for finger, angle in [(4, 12), (5, 18)]:
+        group = f"finger{finger}-"
+        knuckle = (model.bones[group + "1.R"][0] - wrist) @ person.palm.T
+        weight = sum(w for k, w in model.weights.items() if k.startswith(group) and k.endswith(".R"))
+        relaxed = (person.right_hand - knuckle) @ rotate([0, 1, 0], -angle).T + knuckle
+        person.release += (relaxed - person.right_hand) * weight[:, None]
+    person.comic = comic
     return person
 
 
@@ -157,8 +169,43 @@ class Guest(Portrait):
     def pose(self, take):
         posed = super().pose(take)
         a = self.model
-        f = take.frame
-        wrist = np.array([243 + 0.71 * np.sin(f * 0.065), -33, 76.7 + 0.22 * np.cos(0.12 * f)])
+        f = tick(take.frame)
+        if self.comic:
+            give = soft(
+                f,
+                (1, 0.45),
+                (28, 0.14),
+                (38, 0.02),
+                (53, 0.36),
+                (68, 0.03),
+                (85, 0.44),
+                (107, 0),
+                (129, 0.65),
+                (147, 0.54),
+            )
+        else:
+            give = soft(
+                f,
+                (1, 0.12),
+                (18, 0.32),
+                (34, 0.06),
+                (43, 0.02),
+                (63, 0.37),
+                (85, 0.46),
+                (107, 0.16),
+                (124, 0.73),
+                (146, 0.58),
+            )
+        idx = self.skin[0]
+        delta = self.release[idx] * give
+        posed[0][:] += delta @ (take.utensil @ self.grip).T
+        wrist = np.array(
+            [
+                243 + soft(f, (1, 1.2), (33, -0.45), (81, 0.28), (112, -0.5), (144, 0.2)),
+                -33,
+                76.7 + 0.26 * np.cos(0.066 * f),
+            ]
+        )
         u = unit(np.array([-0.591, -0.81, -0.006]))
         w = unit(np.cross(u, [-0.81, 0.59, 0.05]))
         hand = np.stack([u, np.cross(w, u), w], axis=1) @ self.relaxed

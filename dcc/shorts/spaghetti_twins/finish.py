@@ -8,8 +8,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "al_dente"))
 from encode import check_inputs, mux
-from timing import END
-from motion import FPS
+from cues import END, FPS
 
 SIZES = {"forkful": 1080, "handful": 720}
 CREDIT = "3D parody based on an uploaded image. Synthetic likeness and Foley. No live action."
@@ -28,7 +27,7 @@ RETRO = (
 def inputs(folder, name):
     frames = folder / (name + "-master")
     mix = folder / (name + ".wav")
-    check_inputs(frames, mix, END)
+    check_inputs(frames, mix, END, fps=FPS)
     for frame in frames.glob("*.png"):
         with frame.open("rb") as src:
             header = src.read(24)
@@ -58,7 +57,7 @@ def export(folder, output, name):
         size = (SIZES[name],) * 2
         title = name.title()
     output.mkdir(parents=True, exist_ok=True)
-    return mux(command, dest, title, CREDIT, END, size)
+    return mux(command, dest, title, CREDIT, END, size, fps=FPS)
 
 
 if __name__ == "__main__":

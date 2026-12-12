@@ -9,10 +9,15 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "al_dente"))
 from prep import BASE, stage, nest
 from cast import features, SKIN, SUIT
+from cues import EXTRA
 
 
 def prepare(archives, out):
     stage(archives, out)
+    with ZipFile(archives / "faceunits.zip") as archive:
+        for expression in EXTRA:
+            name = f"targets/faceunits/{expression}.target"
+            (out / name).write_bytes(archive.read(name))
     with ZipFile(archives / "makehuman.zip") as archive:
         for target, _ in features():
             name = f"targets/{target}.target"

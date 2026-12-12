@@ -7,9 +7,8 @@ import numpy as np
 from scipy.io import wavfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "al_dente"))
-from motion import FPS
+from cues import FPS, HZ, END, BITES, CHEWS
 from sound import RATE, cafe, normalize, band
-from timing import END
 
 
 def foley(recording, comic):
@@ -18,7 +17,7 @@ def foley(recording, comic):
     mix = cafe(recording)[:samples] * (0.35 if comic else 0.83)
 
     def event(frame, duration, gain, pan, kind, base=1.0):
-        start = round((frame - 1) * RATE / FPS)
+        start = round((frame - 1) * RATE / HZ)
         t = np.arange(round(duration * RATE)) / RATE
         env = np.sin(np.pi * t / duration).clip(0, 1) ** 1.4
         r = rng.normal(size=t.shape)
@@ -57,7 +56,7 @@ def foley(recording, comic):
             )
 
     if comic:
-        for i, f in enumerate([40, 73, 105]):
+        for i, f in enumerate(BITES):
             event(f - 14, 0.46, 0.022, -0.39, "silk")
             event(f - 6, 0.57, 0.046, 0.1, "sip")
             event(f, 0.22, 0.092, 0.07, "slide", 245 + 40 * i)
@@ -75,11 +74,11 @@ def foley(recording, comic):
         event(64, 1.20, 0.036, 0.04, "sip")
         splash(41, 55, 48, 0.063)
         event(91, 0.06, 0.16, 0.07, "pop", 397)
-        for i, f in enumerate([99, 112, 125, 137]):
+        for i, f in enumerate(CHEWS):
             event(f, 0.22, 0.017 * 0.86**i, 0.08, "silk")
             splash(f, 6, 4, 0.059 * 0.85**i)
-        event(109, 0.55, 0.056, -0.41, "tap", 1293)
-        event(116, 0.45, 0.029, -0.25, "tap", 1790)
+        event(112, 0.55, 0.056, -0.41, "tap", 1293)
+        event(118, 0.45, 0.029, -0.25, "tap", 1790)
         event(122, 0.68, 0.013, -0.16, "silk")
     fade = np.minimum(1, np.arange(samples) / (0.07 * RATE)) * np.minimum(
         1, np.arange(samples)[::-1] / (0.25 * RATE)

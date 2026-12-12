@@ -12,7 +12,8 @@ import look
 import noodles
 import supper
 import studio
-from timing import take, END, HERO
+from timing import take
+from cues import END, HERO, FPS
 
 
 def build(source, frames, comic):
@@ -62,6 +63,8 @@ def run():
     if a.load:
         bpy.ops.wm.open_mainfile(filepath=str(a.load.resolve()), use_scripts=False)
         sc = bpy.context.scene
+        if (sc.frame_start, sc.frame_end, sc.render.fps, sc.render.fps_base) != (1, END, FPS, 1):
+            p.error(f"Use a {FPS} fps scene covering frames 1 through {END}")
     else:
         sc = build(a.source.resolve(), full if a.save else sorted(set(a.frames)), a.comic)
     if a.save:
