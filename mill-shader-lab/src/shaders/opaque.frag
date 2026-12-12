@@ -7,6 +7,7 @@ uniform sampler2D reflectionMap;
 uniform bool cutout;
 uniform bool deferred;
 uniform bool swatch;
+uniform vec3 swatchColor;
 uniform int textureMode;
 uniform int normalMode;
 uniform float checkerScale;
@@ -38,7 +39,7 @@ void main() {
     vec2 band = clamp((checkerIntegral(cell + width * 0.5) - checkerIntegral(cell - width * 0.5)) / width, 0.0, 1.0);
     checker = band.x + band.y - 2.0 * band.x * band.y;
   }
-  vec3 base = swatch ? vec3(0.66, 0.27, 0.075) : textureMode == 0
+  vec3 base = swatch ? swatchColor : textureMode == 0
     ? mix(vec3(0.035), vec3(0.78), checker) : color.rgb;
   albedo = vec4(base, texture(reflectionMap, texUV).r);
   normals = vec4(n * 0.5 + 0.5, spec);

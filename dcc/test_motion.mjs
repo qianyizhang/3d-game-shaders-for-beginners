@@ -57,6 +57,10 @@ test('real authored rigs loop within limits; puppet head motion leaves its tail 
    const posed=m.transforms('',0,{'dragon-head':14});
    close(posed.get('dragon-tail-4'),identity());
    assert.notDeepEqual(posed.get('dragon-head'),identity());
+   close(posed.get('dragon-jaw'),posed.get('dragon-head'));
+   const jaw=m.transforms('',0,{'dragon-jaw':10});
+   close(jaw.get('dragon-head'),identity());
+   assert.notDeepEqual(jaw.get('dragon-jaw'),identity());
    const rootTurn=m.transforms('',0,{'dragon-body':10});
    assert.notDeepEqual(rootTurn.get('dragon-head'),identity());
    assert.notDeepEqual(rootTurn.get('dragon-tail-4'),identity());

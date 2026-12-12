@@ -42,14 +42,14 @@ def koi_clips(joints, amber=False):
 
 
 def dragon_clips(joints):
-    # Torso, chest, head, then four tail links. The body carries the pose;
+    # Torso, chest, head, jaw, then four tail links. The body carries the pose;
     # gaze and tail motion are separate branches, with progressively delayed beats.
     return [
         dict(id="idle", label="Quiet watch", duration=5,
              description="A held puppet with a small head turn and a slow tail follow-through.",
-             tracks=wave(joints, [(1.2, 0), (1.5, -.10), (4, -.20), (2, -.12), (1, -.23), (3, -.34), (1.5, -.44)])),
-        dict(id="ripple", label="Ribbon dance", duration=2.8,
-             description="One steady rhythm flows down the segmented tail. The head answers without driving the whole body.",
-             tracks=wave(joints, [(2, 0), (3, -.08), (7, -.18), (7, -.12), (3, -.24), (9, -.36), (4, -.48)])),
+             tracks=wave(joints, [(1.2, 0), (1.5, -.10), (4, -.20), (2, -.25), (2, -.12), (1, -.23), (3, -.34), (1.5, -.44)])),
+        dict(id="ripple", label="Crest and snap", duration=2.4,
+             description="The neck rises, the jaw opens, then the tail answers the turn.",
+             tracks=wave(joints, [(8, 0), (11, .18), (14, -.16), (10, -.25), (16, -.02), (9, -.21), (19, -.44), (10, -.22)])),
         sweep(joints),
     ]

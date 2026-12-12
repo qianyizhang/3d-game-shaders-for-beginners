@@ -203,7 +203,9 @@ const posingLesson: Lesson = {
 
 export function practiceLessons(subject: string | undefined, hasRigs: boolean, kit?: string): readonly Lesson[] {
   const tasks: Record<string, string> = {
-    spaces: `Pick a point on ${subject ?? "a visible object"}. Orbit and pick it again. Which coordinates changed? Inspect Linear depth and View position.`,
+    spaces: kit === "puppet-yard"
+      ? "Follow the dragon around the pool. Pause at the top of a leap, pick a scale and inspect its depth."
+      : `Pick a point on ${subject ?? "a visible object"}. Orbit and pick it again. Which coordinates changed? Inspect Linear depth and View position.`,
     lighting: "Find a highlight on a metal or lacquered edge. Compare diffuse, Phong and Blinn–Phong, then change shininess and sun pitch. Inspect specular and shadow visibility separately.",
     reflection: "Compare mirror and rippled normals. Orbit or aim down until the reflected object leaves the frame. Rust in Reflection hit UV marks a miss.",
     foam: "Widen the contact band with Foam depth. Inspect Flow direction, then step a frame in Flow UV. Turn off Flow map and step again. The water mesh stays put.",

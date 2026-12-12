@@ -44,7 +44,7 @@
       "objects": {
         "workshop": {"title": "Puppet workshop", "parts": ["shelter", "curtain", "bench", "craft-props", "lamp-vessel", "courtyard", "potted-plants"], "tags": ["architecture", "timber"]},
         "puppet-pool": {"title": "Puppet pool", "parts": ["pool-rim", "pool-tiles", "pool-water"], "tags": ["waterline", "ceramic"]},
-        "water-dragon": {"title": "Water dragon", "parts": ["dragon-head", "dragon-chest", "dragon-body", "dragon-tail-1", "dragon-tail-2", "dragon-tail-3", "dragon-tail-4"], "rig": "Water dragon", "tags": ["creature", "lacquer", "waterline"]},
+        "water-dragon": {"title": "Water dragon", "parts": ["dragon-head", "dragon-jaw", "dragon-chest", "dragon-body", "dragon-tail-1", "dragon-tail-2", "dragon-tail-3", "dragon-tail-4"], "rig": "Water dragon", "tags": ["creature", "lacquer", "waterline"]},
         "raised-dragon": {"title": "Raised dragon pose", "parts": ["dragon-raised"], "variantOf": "water-dragon", "tags": ["creature", "lacquer", "pose"]}
       }
     }

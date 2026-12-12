@@ -75,6 +75,22 @@ delivery lock lives at `mill-shader-lab/dcc-lock.json`.
 Glasshouse instantiates both koi and the terracotta planter from standalone
 masters. Other objects still use scene-space recipes.
 
+## Rebuild the current selection
+
+The new puppet yard (`puppet-yard-c226c094fe814b98`) is local. The public
+recovery record still describes the earlier artwork. From a fresh checkout
+run `python3.12 dcc/rebuild_selected.py` before preparing the gallery or Lab.
+This recreates the five current packages under `.local/dcc/restored` without
+network access. It verifies each ZIP and member against the original reviewed
+manifest before publishing the folder. Changed source fingerprints alone can
+give unchanged payloads a new candidate ID.
+
+The destination must be new. If you already have an older restore, use
+`--output .local/dcc/rebuilt` and supply `--deliveries .local/dcc/rebuilt`
+to the gallery and Lab adapter. This rebuild covers selected kits only.
+A mismatch stops the build. Keep existing ZIPs until the next authorized
+remote verification.
+
 ## Remote object recovery
 
 Use repo-kit's `r2-object-backup` skill for the shared workflow. If it is not
@@ -129,8 +145,8 @@ With `--deliveries`, the supplied directory must contain every required revision
    exact revision is usable; the loader verifies the required revision's bytes
    and any pinned manifest digest.
 
-**Restore on a new device.** Use the checkout that contains the verified
-manifest. Restore needs no LFS payloads or upload credential. Run from the
+**Historical restore.** Use the checkout whose sources match the verified
+manifest (currently `1aa72ea`). Restore needs no LFS payloads or upload credential. Run from the
 repository root:
 
 ```sh

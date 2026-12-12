@@ -228,14 +228,15 @@ async function start() {
     }
     group.append(new Option(entry.title, entry.id));
   }
-  lessonSelect.onchange = () => {
-    const selected = availableLessons.find(entry => entry.id === lessonSelect.value);
+  function chooseLesson(id: string) {
+    const selected = availableLessons.find(entry => entry.id === id);
     if (!selected) return;
     openLesson(selected);
     const url = new URL(location.href);
     url.searchParams.set("lesson", selected.id);
     history.replaceState(null, "", url);
-  };
+  }
+  lessonSelect.onchange = () => chooseLesson(lessonSelect.value);
   let detachControls: (() => void)[] = [];
   function action(label: string, callback: () => void) {
     const b = document.createElement("button");
@@ -383,7 +384,14 @@ async function start() {
   button("step", () => {
     state.stepFrame(); labelPlayback(); labelClock(); paint();
   });
-  button("overview", () => open(waterlineOnly ? "Waterline" : "Overview"));
+  if (lab.hasCircuit) {
+    byId("overview").textContent = "Play circuit";
+    byId("overview").title = "Start the pond circuit in the Spaces lesson";
+    button("overview", () => {
+      chooseLesson("spaces");
+      play();
+    });
+  } else button("overview", () => open(waterlineOnly ? "Waterline" : "Overview"));
   canvas.setAttribute("aria-label", `${assets.name} scene`);
   if (assets.waterline) {
     for (const key of ["wheel", "legacy-link", "sound"]) byId(key).closest("label")!.hidden = true;

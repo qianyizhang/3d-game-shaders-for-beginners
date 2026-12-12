@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { Group, Vector3 } from "three";
+import { createServer } from "vite";
+
+const folder = new URL("../../.local/mill-assets/scene-gallery/puppet-yard/", import.meta.url);
+const model = JSON.parse(await readFile(new URL("overview.json", folder)));
+const geometry = await readFile(new URL(model.geometry, folder));
+const loader = await createServer({
+  configFile: false, server: { middlewareMode: true, ws: false, watch: null },
+  optimizeDeps: { noDiscovery: true, include: [] },
+});
+const { bindDragon, lapSeconds } = await loader.ssrLoadModule("/src/dragon.ts");
+await loader.close();
+
+const scene = new Group();
+const nodes = new Map();
+const vertices = [];
+for (const joint of model.rigs[0].joints) {
+  const node = new Group();
+  node.name = joint.id;
+  nodes.set(node.name, node);
+  const parent = joint.parent ? nodes.get(joint.parent) : scene;
+  parent.add(node);
+  const pivot = new Vector3(...joint.pivot);
+  node.position.copy(pivot).sub(parent.getWorldPosition(new Vector3()));
+  for (const part of model.meshes.filter(mesh => joint.parts.includes(mesh.part))) {
+    const [start, count] = part.vertices;
+    const data = new Float32Array(geometry.buffer, geometry.byteOffset + start, count);
+    for (let i = 0; i < data.length; i += 14) {
+      vertices.push([node, new Vector3().fromArray(data, i).add(new Vector3(...part.origin)).sub(pivot)]);
+    }
+  }
+}
+const drive = bindDragon([...nodes.values()]);
+assert.ok(drive);
+const impact = new Vector3();
+const point = new Vector3();
+const low = new Vector3(Infinity, Infinity, Infinity), high = low.clone().negate();
+const steps = Math.round(lapSeconds * 60);
+const start = new Map(), previous = new Map();
+let maxStep = 0, dry = 0, wet = 0, contacts = 0;
+const root = nodes.get("dragon-body");
+const rest = root.position.clone();
+const quadrants = new Set();
+let peak = -Infinity;
+for (let i = 0; i <= steps; ++i) {
+  drive(i / 60, true, impact);
+  scene.updateMatrixWorld(true);
+  if (impact.z < 1/60) contacts++;
+  quadrants.add([Math.sign(root.position.x), Math.sign(root.position.z - 2.07)].join(","));
+  assert.ok(root.position.distanceTo(nodes.get("dragon-chest").getWorldPosition(point)) < 1e-7);
+  let floor = Infinity;
+  for (const [node, v] of vertices) {
+    point.copy(v).applyMatrix4(node.matrixWorld);
+    low.min(point);
+    high.max(point);
+    floor = Math.min(floor, point.y);
+    if (point.x > -4.25 && point.x < -2.55 && point.z < -.215) assert.ok(point.y > -.25, "Rear step");
+    if (point.x > -4.25 && point.x < -2.55 && point.z < .25) assert.ok(point.y > -.52, "Lower step");
+  }
+  peak = Math.max(peak, floor);
+  if (floor > 0) dry++;
+  if (floor < -.08) wet++;
+  for (const [name, node] of nodes) {
+    if (!i) start.set(name, node.matrixWorld.clone());
+    else {
+      const angle = previous.get(name).angleTo(node.quaternion);
+      maxStep = Math.max(maxStep, angle);
+    }
+    previous.set(name, node.quaternion.clone());
+    if (i === steps) node.matrixWorld.elements.forEach((v, j) => assert.ok(Math.abs(v - start.get(name).elements[j]) < 1e-6));
+  }
+}
+assert.equal(contacts, 2, "Two water entries per circuit");
+assert.equal(quadrants.size, 4);
+assert.ok(maxStep < .18, "Avoid sudden joint snaps at a bend");
+assert.ok(dry > 60 && wet > 200 && peak > 1, "Clear the water, then return to it");
+assert.ok(low.x > -5.14 && high.x < 4.93 && low.z > -.64 && high.z < 4.83, "Clear the pool rim");
+assert.ok(low.y > -.81, "Keep the tail above the tiles");
+drive(1, false, impact);
+assert.ok(root.position.equals(rest) && root.scale.equals(new Vector3(1, 1, 1)));
+assert.equal(impact.z, -1);
+console.log("Dragon circuit passed", { dry, wet, peak, contacts, maxStep });

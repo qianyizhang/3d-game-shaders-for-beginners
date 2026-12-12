@@ -17,6 +17,8 @@ uniform bool reflectOn;
 uniform bool fresnel;
 uniform float foamDepth;
 uniform float daylight;
+uniform vec3 impact;
+uniform mat4 inverseView;
 
 #include <lab_depth>
 
@@ -60,6 +62,13 @@ void main() {
   float contact = length(viewPosition(screenUV, od) - water);
   float foam = foamDepth > 0.0 && od < 1.0
     ? (1.0 - smoothstep(0.0, foamDepth, contact)) * texture(waterMasks, screenUV).b * 0.88 : 0.0;
+  if (foamDepth > 0.0 && impact.z >= 0.0 && impact.z < 1.35) {
+    vec2 world = (inverseView * vec4(water, 1.0)).xz;
+    float r = length(world - impact.xy);
+    float wave = r - impact.z * 1.46;
+    float ring = exp(-130.0 * wave * wave) + 0.7 * exp(-240.0 * (wave + 0.29) * (wave + 0.29));
+    foam = max(foam, min(1.0, ring) * (1.0 - smoothstep(0.12, 1.35, impact.z)));
+  }
   foamAmount = vec4(vec3(foam), reflectWeight);
   sceneColor = vec4(mix(color, vec3(0.63, 0.74, 0.91) * mix(0.4, 1.0, daylight), foam), 1.0);
 }

@@ -12,6 +12,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
+from rebuild_selected import rebuild
 from delivery import (FORMAT, DeliveryInvalid, DeliveryUnavailable, ReleaseRef, delivery_roots,
                       digest, encode, load_release, read_release)
 
@@ -43,6 +44,25 @@ def write_release(root: Path, identifier: str, *, restored: bool = False,
     else:
         (folder / 'payload.zip').write_bytes(payload)
     return ReleaseRef(identifier, digest(manifest)), files
+
+
+class RebuildTest(unittest.TestCase):
+    def test_only_verified_archives_publish_and_existing_output_survives(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            catalog = Path(tmp) / "catalog"
+            expected, files = write_release(catalog, "pond-selected")
+            built = catalog / expected.id
+            (catalog / "index.json").write_bytes(encode({"version": 1, "scenes": {"pond": expected.id}}))
+            output = Path(tmp) / "result"
+            with patch("rebuild_selected.make_candidate", return_value=built):
+                rebuild(output, catalog)
+                self.assertEqual(read_release(output / expected.id)[1], files)
+                with self.assertRaisesRegex(ValueError, "new directory"):
+                    rebuild(output, catalog)
+                (built / "payload.zip").write_bytes(b"drift")
+                with self.assertRaises(DeliveryInvalid):
+                    rebuild(Path(tmp) / "bad", catalog)
+                self.assertFalse((Path(tmp) / "bad").exists())
 
 
 class DeliveryTest(unittest.TestCase):

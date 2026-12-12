@@ -38,14 +38,27 @@
       "requiredJoints": []
     },
     "puppet-yard": {
-      "id": "puppet-yard-fcb13f71f2b55152",
-      "manifestSha256": "ce08c89724cfdf19f334281b31b1ebe321330aafabea413697db53028f179a49",
+      "id": "puppet-yard-c226c094fe814b98",
+      "manifestSha256": "185f17ec125725663b3782293eae6d92904d507db967a75527bda2d99828c70d",
       "requiredParts": [
+        "dragon-head",
+        "dragon-jaw",
+        "dragon-chest",
+        "dragon-body",
+        "dragon-tail-1",
+        "dragon-tail-2",
         "dragon-tail-3",
+        "dragon-tail-4",
         "pool-tiles",
         "pool-water"
       ],
       "requiredJoints": [
+        "dragon-head",
+        "dragon-jaw",
+        "dragon-chest",
+        "dragon-body",
+        "dragon-tail-1",
+        "dragon-tail-2",
         "dragon-tail-3",
         "dragon-tail-4"
       ]

@@ -80,64 +80,97 @@ def _fin(part: Part, edge: list[Vec3], tips: list[Vec3], width: float,
     _arc(part, trim, [front(p) for p in tips], .026, "lacquer")
 
 
-def _head(part: Part) -> None:
-    # Rounded wood masses stay separate at the mouth: muzzle, lower jaw and
-    # inset throat give the head an open expression in the three-quarter view.
-    ellipsoid = part.ellipsoid
-    ellipsoid(DARK_TEAL, (-2.39, .88, -.37), (.33, .54, .28), surface="lacquer")
-    ellipsoid(DARK_GOLD, (-2.58, .93, -.35), (.37, .48, .31), surface="lacquer")
-    ellipsoid(TEAL, (-2.48, 1.30, -.36), (.48, .46, .34), surface="lacquer")
-    ellipsoid(INK, (-2.78, 1.13, -.34), (.45, .15, .25), surface="lacquer")
-    ellipsoid(RED, (-2.97, 1.055, -.33), (.43, .086, .25), surface="lacquer")
-    ellipsoid(GOLD, (-2.99, .995, -.34), (.48, .095, .27), surface="lacquer")
-    ellipsoid(DARK_GOLD, (-2.95, 1.325, -.32), (.48, .17, .32), surface="lacquer")
-    ellipsoid(GOLD, (-3.14, 1.42, -.32), (.33, .14, .28), surface="lacquer")
-    ellipsoid(RED, (-3.15, 1.27, -.32), (.27, .044, .268), surface="lacquer")
-    ellipsoid(DARK_RED, (-3.21, 1.445, -.085), (.095, .063, .048), surface="lacquer")
-    ellipsoid(INK, (-3.24, 1.443, -.050), (.055, .036, .026), surface="lacquer")
-    ellipsoid(DARK_RED, (-3.21, 1.445, -.555), (.095, .063, .048), surface="lacquer")
+# The hinge is inside the cheek, so the mouth can open without detaching.
+JAW = (-2.61, 1.13, -.36)
 
+
+def _taper(part: Part, color: str, knots: list[tuple[Vec3, float]]) -> None:
+    """A carved curved rod, with rounded joins between the tapered spans."""
+    for i, ((a, ra), (b, rb)) in enumerate(zip(knots, knots[1:])):
+        part.tube(color, a, b, ra, end_radius=rb, sides=8, surface="lacquer")
+        if i:
+            part.ellipsoid(color, a, (ra, ra, ra), sides=8, rings=4, surface="lacquer")
+
+
+def _snout(part: Part, sections: list[tuple[float, float, float, float]], paint: str, lip: str) -> None:
+    """Loft an octagonal muzzle along +X, narrower at the nose than the cheek."""
+    rings = [[(x, y + h*cos(i*tau/8), -.36 + w*sin(i*tau/8)) for i in range(8)]
+             for x, y, h, w in sections]
+    part.face(paint, rings[0][::-1], surface="lacquer")
+    part.face(paint, rings[-1], surface="lacquer")
+    for a, b in zip(rings, rings[1:]):
+        for i in range(8):
+            j = (i+1) % 8
+            part.face(lip if i in (3, 4) else paint, [a[i], a[j], b[j], b[i]], surface="lacquer")
+
+
+def _jaw(part: Part) -> None:
+    _snout(part, [(-3.62, 1.00, .045, .12), (-3.50, .94, .092, .24),
+                  (-3.13, .98, .10, .28), (-2.61, 1.12, .12, .27)], GOLD, DARK_GOLD)
+    _taper(part, RED, [((-3.57, 1.02, -.36), .046), ((-3.25, 1.02, -.36), .117),
+                       ((-2.69, 1.13, -.36), .14)])
     for side in (-1, 1):
-        z = -.36 + side * .291
-        ellipsoid(DARK_GOLD, (-2.65, 1.47, z), (.29, .236, .092), surface="lacquer")
-        ellipsoid(INK, (-2.70, 1.48, z + side * .066), (.218, .167, .067), surface="lacquer")
-        ellipsoid(CREAM, (-2.71, 1.48, z + side * .097), (.175, .135, .064), surface="lacquer")
-        ellipsoid(INK, (-2.752, 1.483, z + side * .149), (.078, .094, .040), surface="lacquer")
-        ellipsoid("fff4d9", (-2.785, 1.526, z + side * .183), (.026, .024, .016), surface="lacquer")
-        brow = [(-2.94, 1.57, z + side*.102), (-2.80, 1.66, z + side*.147),
-                (-2.63, 1.68, z + side*.128), (-2.48, 1.61, z + side*.083)]
-        _arc(part, GOLD, brow, .047, "lacquer")
-        # Teeth are set into the red lip; two front fangs break its silhouette.
-        for i in range(6):
-            x = -3.29 + i*.103
-            y = 1.245 + (i % 2)*.008
-            tooth = .115 if i == 3 else .052
-            part.tube(CREAM, (x, y, -.32 + side*.228),
-                      (x + .012, y - tooth, -.32 + side*.228), .028,
-                      end_radius=.007, sides=6, surface="lacquer")
+        z = -.36 + side*.20
+        part.tube(CREAM, (-3.43, 1, z), (-3.47, 1.14, z), .046, end_radius=.007, surface="lacquer")
+    # Split vermilion beard under the chin.
+    for z in (-.43, -.29):
+        _taper(part, RED, [((-3.36, .92, z), .075), ((-3.27, .72, z), .061),
+                           ((-3.03, .57, z), .011)])
 
-    for row, dx in enumerate((.0, .07, .13)):
-        y = 1.37 - row*.14
-        _fin(part, [(-2.46, y-.18, -.060), (-2.28, y-.14, -.055), (-2.14, y-.11, -.056)],
-             [(-2.41, y+.01, -.055), (-2.19+dx, y+.06, -.059),
-              (-1.98+dx, y+.20, -.065)], .078, (TEAL, RED, DARK_TEAL)[row])
 
-    # Curving antlers, a rear horn, and a thin moustache add distinct carved
-    # silhouettes rather than relying on generic sphere primitives.
-    for z in (-.49, -.17):
-        curve = [(-2.63, 1.65, z), (-2.52, 1.79, z), (-2.31, 1.86, z),
-                 (-2.22, 2.02, z), (-2.17, 2.16, z)]
-        for i, (a, b) in enumerate(zip(curve, curve[1:])):
-            part.tube(GOLD, a, b, (.083, .072, .049, .027)[i],
-                      end_radius=(.072, .049, .027, .006)[i], sides=9, surface="lacquer")
-        part.tube(DARK_GOLD, (-2.51, 1.79, z), (-2.49, 1.96, z),
-                  .047, end_radius=.008, sides=8, surface="lacquer")
-    _fin(part, [(-2.43, 1.60, -.35), (-2.27, 1.64, -.35), (-2.16, 1.50, -.35)],
-         [(-2.39, 1.74, -.35), (-2.21, 1.77, -.35), (-2.04, 1.93, -.35)], .12)
-    _arc(part, DARK_GOLD, [(-3.11, 1.35, -.075), (-3.35, 1.30, .005),
-                           (-3.55, 1.24, .030), (-3.58, 1.36, .034)], .019, "lacquer")
-    for i, (x, y, z) in enumerate([(-2.71, .74, -.08), (-2.60, .67, -.075), (-2.49, .59, -.070)]):
-        ellipsoid((GOLD, TEAL, GOLD)[i], (x, y, z), (.103, .074, .036), surface="lacquer")
+def _head(part: Part) -> None:
+    def mass(color: str, center: Vec3, radii: Vec3) -> None:
+        part.ellipsoid(color, center, radii, surface="lacquer")
+
+    mass(DARK_TEAL, (-2.40, .97, -.38), (.33, .48, .31))
+    mass(TEAL, (-2.50, 1.38, -.36), (.54, .49, .41))
+    mass(DARK_RED, (-2.77, 1.19, -.36), (.27, .18, .29))
+    _snout(part, [(-3.76, 1.45, .105, .16), (-3.60, 1.42, .197, .29),
+                  (-3.34, 1.37, .135, .28), (-2.98, 1.43, .19, .32),
+                  (-2.62, 1.47, .26, .38)], GOLD, RED)
+    # A tall swept center crest connects the bridge to the antlers.
+    _fin(part, [(-2.99, 1.55, -.36), (-2.66, 1.74, -.36), (-2.25, 1.61, -.36)],
+         [(-2.94, 1.73, -.36), (-2.51, 2.01, -.36), (-1.85, 2.21, -.36)], .17)
+    for side in (-1, 1):
+        def at(x: float, y: float, depth: float, side: int = side) -> Vec3:
+            return x, y, -.36 + side * depth
+
+        mass(DARK_GOLD, at(-3.58, 1.535, .195), (.131, .084, .094))
+        mass(INK, at(-3.62, 1.57, .246), (.077, .043, .057))
+        for x, y, height in [(-3.56, 1.31, .19), (-3.24, 1.29, .084), (-3.05, 1.32, .105)]:
+            part.tube(CREAM, at(x, y, .204), at(x+.052, y-height, .21), .055,
+                      end_radius=.008, sides=7, surface="lacquer")
+
+        # Slanted ivory eye with a forward amber iris under a blade-like brow.
+        mass(DARK_TEAL, at(-2.77, 1.555, .30), (.333, .245, .136))
+        mass(INK, at(-2.79, 1.56, .39), (.281, .157, .086))
+        mass(CREAM, at(-2.80, 1.56, .433), (.215, .112, .061))
+        mass(GOLD, at(-2.863, 1.558, .479), (.103, .101, .029))
+        mass(INK, at(-2.877, 1.56, .499), (.049, .095, .022))
+        mass("fff4d9", at(-2.899, 1.594, .513), (.018, .018, .01))
+        _taper(part, DARK_RED, [(at(-3.06, 1.592, .415), .038), (at(-2.80, 1.706, .468), .076),
+                                (at(-2.48, 1.77, .414), .102), (at(-2.17, 1.94, .405), .012)])
+        _taper(part, GOLD, [(at(-3.09, 1.622, .445), .024), (at(-2.83, 1.747, .493), .045),
+                            (at(-2.5, 1.83, .476), .065), (at(-2.20, 2.00, .44), .009)])
+
+        # Splayed antlers and their tines separate even in a front view.
+        _taper(part, GOLD, [(at(-2.61, 1.73, .21), .129), (at(-2.43, 1.99, .28), .102),
+                            (at(-2.08, 2.12, .37), .079), (at(-1.91, 2.36, .46), .043),
+                            (at(-1.72, 2.49, .54), .007)])
+        _taper(part, CREAM, [(at(-2.36, 2.00, .30), .068), (at(-2.32, 2.29, .373), .039),
+                             (at(-2.21, 2.44, .46), .005)])
+        # Three flame-shaped cheek vanes. Gold follows their swept silhouette.
+        for row, color in enumerate((RED, DARK_TEAL, RED)):
+            y = 1.37 - .185*row
+            _fin(part, [at(-2.68, y-.15, .31), at(-2.34, y-.16, .37), at(-2.07, y+.025, .39)],
+                 [at(-2.60, y+.103, .34), at(-2.22, y+.175, .43),
+                  at(-1.71+.13*row, y+.55-.06*row, .57)], .115, color)
+        mass(DARK_GOLD, at(-2.6, 1.14, .331), (.116, .116, .054))
+        mass(GOLD, at(-2.6, 1.14, .371), (.069, .069, .035))
+        # Long curved whiskers sweep away from the muzzle and finish in hooks.
+        _taper(part, GOLD, [(at(-3.58, 1.38, .26), .044), (at(-3.64, 1.29, .49), .039),
+                            (at(-3.45, 1.21, .67), .032), (at(-3.10, 1.24, .74), .026),
+                            (at(-2.88, 1.36, .78), .023), (at(-2.95, 1.47, .78), .009)])
 
 
 def _links(part: Part, path: tuple[Link, ...], first: int = 0) -> None:
@@ -183,8 +216,8 @@ def _links(part: Part, path: tuple[Link, ...], first: int = 0) -> None:
                      ((a[0]+b[0])*.5, (a[1]+b[1])*.5+radius*.88, (a[2]+b[2])*.5),
                      (b[0]-.052, b[1]+rb*.70, b[2])]
             tips = [(crest[0][0]+.005, crest[0][1]+.042, crest[0][2]),
-                    (crest[1][0]+.04, crest[1][1]+radius*.64, crest[1][2]),
-                    (crest[2][0]+.12, crest[2][1]+radius*.60, crest[2][2])]
+                    (crest[1][0]+.04, crest[1][1]+radius*.96, crest[1][2]),
+                    (crest[2][0]+.19, crest[2][1]+radius*.74, crest[2][2])]
             _fin(part, crest, tips, radius*.26)
 
 
@@ -198,6 +231,11 @@ def _tail_fan(part: Part, tip: Link, raise_tip: bool) -> None:
     tip = [(x+.07, y+.115, z), (x+.39, y+.19+direction*.13, z+.015),
            (x+.58, y+.21+direction*.24, z+.035)]
     _fin(part, base, tip, .095, RED)
+    # A forked pennant remains legible when it clears the surface.
+    for side in (-1, 1):
+        _fin(part, [(x, y, z), (x+.19, y+.065*side, z), (x+.36, y+.13*side, z)],
+             [(x+.11, y+.15*side, z), (x+.41, y+.25*side, z), (x+.71, y+.39*side, z)],
+             .079, TEAL if side < 0 else RED)
     _arc(part, CREAM, [(x+.015, y-.025, z+.055), (x+.20, y+direction*.052+.03, z+.063),
                         (x+.41, y+direction*.11+.075, z+.077)], .019, "lacquer")
 
@@ -207,7 +245,7 @@ def _dragon(scene: Scene) -> None:
 
     def hinge(part: Part, pivot: Vec3, axis: Vec3, amplitude: float,
               speed: float, reverse: bool = False, pose_limit: int = 14) -> None:
-        # Opposite phases let adjoining links flex in different directions.
+        # Adjacent shells flex in opposite directions.
         joint = dict(id=part.slug, pivot=pivot, axis=axis, amplitude=amplitude,
                      phase=pi if reverse else 0, speed=speed, parts=[part.slug], poseLimit=pose_limit, label=part.title)
         if joints:
@@ -218,10 +256,10 @@ def _dragon(scene: Scene) -> None:
     dip = (0, 0, 1)
     head = scene.part("dragon-head", "Lacquered dragon head", "Carved snout, antlers, open jaws and painted cheek fins.")
     _head(head)
-    hinge(head, BODY[0][0], yaw, .036, 2.05)
+    hinge(head, BODY[0][0], yaw, .12, 2.05, pose_limit=28)
     chest = scene.part("dragon-chest", "Dragon chest links", "The first two turned shells share a hinged neck pivot.")
     _links(chest, BODY[:3])
-    hinge(chest, BODY[0][0], yaw, .050, 2.40, True)
+    hinge(chest, BODY[0][0], dip, .14, 2.40, True, 24)
     torso = scene.part("dragon-body", "Dragon body links", "Gilt seams, painted scales and a brass pin at the tail root.")
     _links(torso, BODY[2:], first=2)
     hinge(torso, BODY[2][0], yaw, .065, 2.10)
@@ -244,12 +282,17 @@ def _dragon(scene: Scene) -> None:
     chest_joint["parent"] = torso_joint["id"]
     chest_joint["pivot"] = BODY[2][0]
     head_joint["parent"] = chest_joint["id"]
-    joints = [torso_joint, chest_joint, head_joint, *tail_joints]
+    jaw = scene.part("dragon-jaw", "Hinged lower jaw", "Gilt mandible with inset tongue, ivory teeth and a forked beard.")
+    _jaw(jaw)
+    jaw_joint = dict(id=jaw.slug, pivot=JAW, axis=dip, parent=head.slug, parts=[jaw.slug],
+                     amplitude=.12, speed=2.1, phase=-pi/2, poseLimit=10, label=jaw.title)
+    joints = [torso_joint, chest_joint, head_joint, jaw_joint, *tail_joints]
     scene.rigs.append(dict(name="Water dragon", joints=joints, clips=dragon_clips(joints)))
 
     raised = scene.part("dragon-raised", "Raised puppet pose", "The same head and body with the tail joints angled up.")
     raised.visible = False
     _head(raised)
+    _jaw(raised)
     _links(raised, BODY)
     _links(raised, TAIL_RAISED)
     _tail_fan(raised, TAIL_RAISED[-1], True)

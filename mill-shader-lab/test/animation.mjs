@@ -47,6 +47,20 @@ await withLab(async ({ base, context }) => {
   await page.keyboard.press("Escape");
   assert.equal(await $("play").textContent(), "Play");
   await open("refraction");
+  await $("overview").click();
+  assert.equal(await $("lesson").inputValue(), "spaces");
+  assert.equal(await $("play").textContent(), "Pause");
+  await $("reset").click();
+  // The independently advected water texture has no 7.2-second loop.
+  await reveal("scene-effects");
+  await check("flow", false);
+  const crest = await shot();
+  await step(74);
+  const splash = await shot();
+  assert.ok((await pixelStats(page, crest, splash)).count > 5000);
+  await step(432 - 74);
+  await samePixels(page, crest, await shot(), "The full dragon lap joins exactly");
+  await open("refraction");
   await $("changes").click();
   const diff = await shot();
   assert.ok((await pixelStats(page, diff)).colored > 1000);

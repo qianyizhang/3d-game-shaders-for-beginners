@@ -7,7 +7,7 @@ The [art polish](../project-docs/asset-polish.md#delivery-status) has verified
 remote recovery. See [motion variations](../project-docs/asset-motion.md) for
 the current follow-up scope.
 
-Use the [fresh-device restore procedure](../project-docs/dcc-governance.md#remote-object-recovery)
+Use the [fresh-device rebuild procedure](../project-docs/dcc-governance.md#rebuild-the-current-selection)
 to hydrate the catalog and Lab. If you already have a local restore or the
 reviewed delivery archives, install the independent DCC toolchain once with
 `npm ci --prefix dcc`, then run `python3.12 dcc/gallery.py`. Node and TypeScript

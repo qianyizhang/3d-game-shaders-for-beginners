@@ -91,6 +91,7 @@ export class LabState {
   get waterTime() { return this.#data.waterTime; }
   get wheelTime() { return this.#data.wheelTime; }
   get focus() { return this.#data.focus; }
+  get lessonId() { return this.#lesson?.id; }
   get side() { return this.#data.side; }
   get frozen() { return this.#data.jointPose !== undefined; }
   get sweepFrame() { return this.#data.sweepFrame; }

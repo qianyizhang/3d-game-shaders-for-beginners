@@ -23,7 +23,7 @@ The original mill’s art and captures remain for local use.
 
 ## Run locally
 
-On a new device, [restore the DCC payloads](dcc-governance.md#remote-object-recovery)
+On a new device, [rebuild the selected DCC payloads](dcc-governance.md#rebuild-the-current-selection)
 first. Then, from the checkout root:
 
 ```sh
@@ -77,6 +77,15 @@ pose changes between sides; the camera, light and water settings are shared.
 **Save B as A** sets a new reference. **Unfreeze frame** clears the edits and
 lets you play or step again.
 
+**Play circuit** in the puppet yard opens Spaces at the pond overview and
+restarts the dragon. A 7.2-second lap has two leaps. Pause and step to inspect
+the jaw, the trailing fan or the rings at landing. Overview fits the puppet
+at 72% scale for the turns. The other settings and manual pose lesson retain
+the full-size, anchored rig so the banded tail stays available for refraction.
+The [circuit](../mill-shader-lab/src/dragon.ts) steers the rigid links, with
+timed spray and radial waves in the water passes. These are visual effects,
+without fluid simulation.
+
 To regenerate the gallery captures and HTML, run the capture tool from
 `mill-shader-lab/` using Chrome with a disposable profile:
 
@@ -101,7 +110,7 @@ positive falloff, and linear RGB intensity. Creature rigs attach opaque parts
 to named, parented hinge joints. Joint pivots use the authored rest pose and
 both water and opaque passes see the same animated geometry.
 
-The Lab adapter converts the two Brisk swim tracks and Ribbon dance from
+The Lab adapter converts the two Brisk swim tracks and Crest and snap from
 degrees and cycles into the Lab's rest-relative joint motion. The DCC gallery
 retains all nine clip choices. The [Lab animation code](../mill-shader-lab/src/animation.ts)
 steers the koi on opposite curves, turns the station instruments, moves the
@@ -122,4 +131,4 @@ The three research journeys remain separate.
 | Lantern ferry landing | Trace the curved roof UVs and watch the lantern and ferry reflection disappear when the source leaves the frame. |
 | Glasshouse and koi pond | Compare painted iron with glazed tiles. Step the submerged koi, then freeze their pose before changing the index. |
 | Night market repair stall | Compare bright extraction from the sign and work light. Use the ribbed shutter to distinguish material detail from geometry. |
-| Water puppet maker’s yard | Follow the lacquered tail across the waterline and switch near/far focus. Compare sprite and volume smoke over the vessel. |
+| Water puppet maker’s yard | Watch the dragon jump in Overview. In Waterline, freeze the tail and compare its refracted image and shadow. |

@@ -2,6 +2,7 @@ import {
   DoubleSide, DynamicDrawUsage, Group, MathUtils, Matrix4, Mesh, OrthographicCamera, PerspectiveCamera, SphereGeometry, Raycaster, Scene,
   Vector2, Vector3, Vector4, type Texture, type RawShaderMaterial,
 } from "three";
+import { bindDragon, bindSpray } from "./dragon";
 import { kitMotion, swim } from "./animation";
 import changes from "./shaders/changes.frag?raw";
 import { Post } from "./post";
@@ -36,6 +37,9 @@ export class MillLab {
   private readonly parts: Part[];
   private readonly joints: RevoluteJoint[];
   private readonly animateKit;
+  private readonly dragon;
+  private readonly spray;
+  private readonly impact = u(new Vector3(0, 0, -1));
   private readonly referenceFrame;
   private readonly experimentFrame;
   private readonly changesPass;
@@ -118,7 +122,8 @@ export class MillLab {
       const shader = material(vertex, isWater ? water : opaque, {
         colorMap: u(maps.color), normalMap: u(maps.normal), specularMap: u(maps.specular),
         reflectionMap: u(maps.reflection), refractionMap: u(maps.refraction), cutout: u(asset.cutout),
-        ...this.lightingUniforms, ...this.surfaceControls, swatch: u(false), checkerScale: u(assets.practice ? 4 : 12),
+        ...this.lightingUniforms, ...this.surfaceControls, impact: this.impact,
+        swatch: u(false), swatchColor: u(new Vector3(.66, .27, .075)), checkerScale: u(assets.practice ? 4 : 12),
         flowMap: u(assets.textures.flow), foamMap: u(assets.textures.foam), waterTime: this.waterTime,
       }, { side: isWater || asset.cutout ? DoubleSide : undefined });
       const mesh = new Mesh(asset.geometry, shader);
@@ -135,6 +140,7 @@ export class MillLab {
     this.joints = this.attachRigs(assets.rigs, assets.practice?.kit);
     this.animateKit = kitMotion(assets.practice?.kit, this.parts,
       this.lightingUniforms.nightAnchor!.value, this.lightingUniforms.nightColor!.value);
+    if (assets.practice?.kit === "puppet-yard") this.dragon = bindDragon(this.joints.map(j => j.node));
     const swatchAnchor = assets.practice?.swatch;
     const base = this.parts.find(part => part.asset.role === (swatchAnchor ? "opaque" : "mill"));
     if (base) {
@@ -146,6 +152,12 @@ export class MillLab {
       this.swatch.position.fromArray(swatchAnchor?.center ?? [0.18, 5.9, -0.15]);
       this.swatch.visible = false;
       this.scene.add(this.swatch);
+      if (this.dragon) {
+        const waterDrop = swatch.clone();
+        waterDrop.uniforms = { ...swatch.uniforms, swatchColor: u(new Vector3(.56, .87, .96)) };
+        this.camera.layers.enable(1);
+        this.spray = bindSpray(this.scene, waterDrop);
+      }
     }
 
     const geometryInputs = {
@@ -167,6 +179,7 @@ export class MillLab {
       ...this.depthUniforms, opaqueColor: u(this.opaqueTarget.textures[2]),
       opaqueDepth: u(this.opaqueTarget.depthTexture), waterDepth: u(this.waterTarget.depthTexture),
       refractionHit: u(this.hitTarget.texture), reflectionHit: u(this.reflectionTarget.texture),
+      impact: this.impact, inverseView: u(this.camera.matrixWorld),
       daylight: this.daylight, waterNormal: u(this.waterTarget.textures[0]), waterMasks: u(this.waterTarget.textures[1]),
       aoTexture: u(this.aoSmooth.texture), applyAO: u(false), reflectOn: u(false), fresnel: u(false), foamDepth: u(0),
     });
@@ -209,6 +222,8 @@ export class MillLab {
     if (this.refractionB !== this.refractionA) this.refractionB.dispose();
     this.refractionB = this.refractionA;
   }
+
+  get hasCircuit() { return !!this.dragon; }
 
   sameInputs() {
     const a = this.state.activeEffects("A"), b = this.state.effects;
@@ -293,6 +308,8 @@ export class MillLab {
       node.quaternion.setFromAxisAngle(axis, animated + MathUtils.degToRad(this.state.jointOffset(index, side)));
       travel?.(time - 1);
     }
+    this.dragon?.(time - 1, this.state.bookmark === "Overview" && this.state.lessonId !== "pose", this.impact.value);
+    this.spray?.(this.impact.value);
   }
 
   render(width: number, height: number, split?: number | "changes") {
