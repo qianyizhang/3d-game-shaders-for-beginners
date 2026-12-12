@@ -47,14 +47,24 @@ python3.12 "$src/check.py" "$out/stage"
 python3.12 "$src/sound.py" "$out/inputs/restaurant.ogg" "$out/mix.wav"
 "$BLENDER" --background --factory-startup --disable-autoexec --python-exit-code 1 \
   --python "$src/film.py" -- "$out" --source "$out/stage" --mix "$out/mix.wav" --save
-"$BLENDER" --background --factory-startup --disable-autoexec --python-exit-code 1 \
-  --python "$src/film.py" -- "$out/frames" --load "$out/Al Dente.blend" \
-  --all --width 1920 --samples 96
+for first in $(seq 1 12 168)
+do
+  last=$((first + 11))
+  if [ "$last" -gt 168 ]; then last=168; fi
+  "$BLENDER" --background --factory-startup --disable-autoexec --python-exit-code 1 \
+    --python "$src/film.py" -- "$out/frames" --load "$out/Al Dente.blend" \
+    --frames $(seq "$first" "$last") --width 1920 --samples 96 || break
+done
 python3.12 "$src/encode.py" "$out/frames" "$out/mix.wav" "$out/al-dente.mp4"
 ```
 
-For a quick inspection use `--frames 1 34 63 74 82 97 131 158 --width 768 --samples 16`
-in place of the full render options, in a separate folder. Check the lift,
-the empty fork withdrawing and the last strand clearing the lip. The encoder
+On the render Mac, a single 1080p Metal session stalled while waiting for a
+shader on frame 30. The saved scene can be reopened for any range. Use the first
+missing frame to resume and keep the last frame at 168. For example, to
+recover a single frame, pass `--frames 30 --width 1920 --samples 96`.
+The smaller preview rendered in one pass with `--all --width 768 --samples 16`
+in a separate folder.
+
+Check the lift, the empty fork withdrawing and the last strand clearing the lip. The encoder
 requires a complete 168-frame sequence and verifies both tracks before
 replacing an existing movie.
