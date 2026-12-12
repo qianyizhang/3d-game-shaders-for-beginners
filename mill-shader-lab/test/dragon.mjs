@@ -34,6 +34,10 @@ for (const joint of model.rigs[0].joints) {
 }
 const drive = bindDragon([...nodes.values()]);
 assert.ok(drive);
+assert.equal(bindDragon([...nodes.values()].filter(n => n.name !== "dragon-neck")), undefined);
+const motion = new Map([...nodes.keys()].map(id => [id, []]));
+const tip = nodes.get("dragon-streamers");
+const lastTip = new Vector3();
 const impact = new Vector3();
 const point = new Vector3();
 const low = new Vector3(Infinity, Infinity, Infinity), high = low.clone().negate();
@@ -50,13 +54,16 @@ camera.lookAt(new Vector3(...target));
 camera.updateMatrixWorld();
 const projected = new Vector3();
 let extent = 0, previousRoll = 0, turns = 0;
-const restAxis = nodes.get("dragon-tail-1").position.clone().normalize();
+const restAxis = nodes.get("dragon-hips").position.clone().normalize();
 const up = new Vector3(0, 1, 0);
 const dorsal = up.clone().projectOnPlane(restAxis).normalize();
 let peak = -Infinity;
 for (let i = 0; i <= steps; ++i) {
   drive(i / 60, true, impact);
   scene.updateMatrixWorld(true);
+  tip.getWorldPosition(point);
+  if (i) assert.ok(lastTip.distanceTo(point) < .2, "Keep the tail from snapping down at splashdown");
+  lastTip.copy(point);
   if (impact.z < 1/60) contacts++;
   quadrants.add([Math.sign(root.position.x), Math.sign(root.position.z - 2.07)].join(","));
   assert.ok(root.position.distanceTo(nodes.get("dragon-chest").getWorldPosition(point)) < 1e-7);
@@ -89,9 +96,20 @@ for (let i = 0; i <= steps; ++i) {
     else {
       const angle = previous.get(name).angleTo(node.quaternion);
       maxStep = Math.max(maxStep, angle);
+      motion.get(name).push(angle);
     }
     previous.set(name, node.quaternion.clone());
     if (i === steps) node.matrixWorld.elements.forEach((v, j) => assert.ok(Math.abs(v - start.get(name).elements[j]) < 1e-6));
+  }
+}
+// Local rotation ignores motion inherited from a parent. Even in the turns,
+// each hinge should keep working over a fifth of a second, including the seam.
+for (const [id, angles] of motion) {
+  if (id === "dragon-jaw" || id === "dragon-body") continue;
+  for (let i = 0; i < steps; ++i) {
+    let travel = 0;
+    for (let j = 0; j < 12; ++j) travel += angles[(i + j) % steps];
+    assert.ok(travel > .05, `${id} stalled at step ${i}`);
   }
 }
 assert.ok(Math.abs(turns - 1) < 1e-6, "One full airborne roll");

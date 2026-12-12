@@ -35,8 +35,17 @@ class PlacementTest(unittest.TestCase):
         self.assertNotIn("parent", joints["dragon-body"])
         self.assertEqual(joints["dragon-chest"]["pivot"], BODY[2][0])
         self.assertEqual(joints["dragon-chest"]["parent"], "dragon-body")
-        self.assertEqual(joints["dragon-head"]["parent"], "dragon-chest")
-        self.assertEqual(joints["dragon-tail-1"]["parent"], "dragon-body")
+        self.assertEqual(joints["dragon-neck"]["pivot"], BODY[1][0])
+        self.assertEqual(joints["dragon-hips"]["pivot"], BODY[3][0])
+        for chain in (["body", "chest", "neck", "head", "jaw"],
+                      ["body", "hips", "tail-1", "tail-2", "tail-3", "tail-4", "streamers"]):
+            for parent, child in zip(chain, chain[1:]):
+                self.assertEqual(joints["dragon-"+child]["parent"], "dragon-"+parent)
+        for pair, parent in [("front", "dragon-chest"), ("hind", "dragon-hips")]:
+            for side in ("left", "right"):
+                leg = f"dragon-{pair}-{side}"
+                self.assertEqual(joints[leg]["parent"], parent)
+                self.assertEqual(joints[leg+"-claw"]["parent"], leg)
 
     def test_copied_rig_remaps_clip_tracks_without_mutating_the_master(self):
         master = make_object("amber-koi")

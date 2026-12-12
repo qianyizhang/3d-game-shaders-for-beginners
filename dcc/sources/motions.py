@@ -42,14 +42,27 @@ def koi_clips(joints, amber=False):
 
 
 def dragon_clips(joints):
-    # Torso, chest, head, jaw, then four tail links. The body carries the pose;
-    # gaze and tail motion are separate branches, with progressively delayed beats.
+    # Amplitude in degrees, phase in cycles. Lead with the neck, then
+    # alternate the shoulder and hip strokes as the wave runs down the tail.
+    poses = {
+        "body": (8, 0), "chest": (14, .18), "neck": (18, .32),
+        "head": (17, .38), "jaw": (10, -.25), "hips": (12, -.12),
+        "tail-1": (12, -.24), "tail-2": (8, -.36), "tail-3": (18, -.48),
+        "tail-4": (10, -.60), "streamers": (24, -.72),
+    }
+    for pair, start in [("front", .14), ("hind", -.18)]:
+        for side, offset in [("left", 0), ("right", .5)]:
+            phase = start + offset
+            poses[f"{pair}-{side}"] = (19, phase)
+            poses[f"{pair}-{side}-claw"] = (24, phase-.18)
+
+    stroke = [poses[joint["id"].removeprefix("dragon-")] for joint in joints]
     return [
         dict(id="idle", label="Quiet watch", duration=5,
-             description="A held puppet with a small head turn and a slow tail follow-through.",
-             tracks=wave(joints, [(1.2, 0), (1.5, -.10), (4, -.20), (2, -.25), (2, -.12), (1, -.23), (3, -.34), (1.5, -.44)])),
+             description="A small head turn, slow breathing and gentle tail follow-through.",
+             tracks=wave(joints, [(a*.17, p) for a, p in stroke])),
         dict(id="ripple", label="Crest and snap", duration=2.4,
-             description="The neck rises, the jaw opens, then the tail answers the turn.",
-             tracks=wave(joints, [(8, 0), (11, .18), (14, -.16), (10, -.25), (16, -.02), (9, -.21), (19, -.44), (10, -.22)])),
+             description="The neck rises, the legs sweep back and the tail flicks in sequence.",
+             tracks=wave(joints, stroke)),
         sweep(joints),
     ]

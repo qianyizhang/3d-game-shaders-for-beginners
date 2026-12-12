@@ -59,8 +59,9 @@ class ArtGeometryTest(unittest.TestCase):
         # of outstretched feet should extend well beyond it on either side.
         width = high[2] - low[2]
         self.assertGreater(high[0] - low[0], 2 * width)
-        for name in ("dragon-chest", "dragon-body"):
-            left, right = parts[name].bounds
+        for pair in ("front", "hind"):
+            left = parts[f"dragon-{pair}-left-claw"].bounds[0]
+            right = parts[f"dragon-{pair}-right-claw"].bounds[1]
             self.assertGreater(right[2] - left[2], 1.5 * width)
 
     def test_koi_shells_and_fins_remain_closed_with_vertical_tail_fans(self):

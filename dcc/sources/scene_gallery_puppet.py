@@ -157,7 +157,7 @@ def _head(part: Part) -> None:
                   ((-2.55, 1.695, -.10), .073, .043), ((-2.29, 1.79, -.10), .005, .004)], EMBER, DARK_RED)
 
 
-def _leg(part: Part, root: Vec3, side: int, rear: bool) -> None:
+def _leg(upper: Part, part: Part, root: Vec3, side: int, rear: bool) -> tuple[Vec3, Vec3]:
     """Bent elbow and hock, with three hooked talons on each splayed foot."""
     def at(x: float, y: float, depth: float) -> Vec3:
         return add(root, (x, y, side*depth))
@@ -165,8 +165,11 @@ def _leg(part: Part, root: Vec3, side: int, rear: bool) -> None:
     elbow = at(-.24 if rear else .19, -.14, .45)
     wrist = at(.13 if rear else -.16, -.38, .55)
     paw = at(.04 if rear else -.38, -.40, .58)
-    part.ellipsoid(JADE, at(0, 0, .184), (.205, .167, .184), surface="lacquer")
-    _taper(part, PINE, [(at(0, .02, .207), .161), (elbow, .116), (wrist, .078)])
+    socket = at(0, 0, .184)
+    upper.ellipsoid(JADE, socket, (.205, .167, .184), surface="lacquer")
+    _taper(upper, PINE, [(at(0, .02, .207), .161), (elbow, .116)])
+    upper.ellipsoid(PINE, elbow, (.116, .116, .116), sides=8, rings=4, surface="lacquer")
+    _taper(part, PINE, [(elbow, .116), (wrist, .078)])
     _taper(part, SEA, [(elbow, .109), (_lerp(elbow, wrist, .70), .083)])
     _taper(part, GOLD, [(_lerp(elbow, wrist, .71), .093), (wrist, .077)])
     _taper(part, JADE, [(wrist, .083), (paw, .09)])
@@ -176,6 +179,7 @@ def _leg(part: Part, root: Vec3, side: int, rear: bool) -> None:
         _taper(part, DARK_GOLD, [(paw, .053), (knuckle, .046)])
         _taper(part, IVORY, [(knuckle, .047), ((knuckle[0]-.098, y+.012, z+toe*.146), .031),
                              ((knuckle[0]-.136, y-.105, z+toe*.167), .004)])
+    return socket, elbow
 
 
 def _links(part: Part, path: tuple[Link, ...], first: int = 0) -> None:
@@ -218,8 +222,6 @@ def _sleeve(part: Part, start: Link, end: Link, i: int) -> None:
                       (point(t+.48, peak*.86), .24*r, .11*r),
                       (point(t+.78, peak), .008, .004)], EMBER, DARK_RED)
     for side in (-1, 1):
-        if i in (1, 3):
-            _leg(part, _lerp(a, b, .66), side, i == 3)
         for t in (.18, .54):
             r = ra+(rb-ra)*t
             _blade(part, [(point(t, .42, side*.78), .085*r, .064*r),
@@ -240,52 +242,47 @@ def _tail_streamers(part: Part, tip: Link, raise_tip: bool) -> None:
 
 def _dragon(scene: Scene) -> None:
     joints = []
-
-    def hinge(part: Part, pivot: Vec3, axis: Vec3, amplitude: float,
-              speed: float, reverse: bool = False, pose_limit: int = 14) -> None:
-        # Adjacent shells flex in opposite directions.
-        joint = dict(id=part.slug, pivot=pivot, axis=axis, amplitude=amplitude,
-                     phase=pi if reverse else 0, speed=speed, parts=[part.slug], poseLimit=pose_limit, label=part.title)
-        if joints:
-            joint["parent"] = joints[-1]["id"]
-        joints.append(joint)
-
     yaw = (0, 1, 0)
     dip = (0, 0, 1)
+
+    def hinge(part: Part, pivot: Vec3, axis: Vec3, limit: int, parent: Part | None = None) -> None:
+        joint = dict(id=part.slug, pivot=pivot, axis=axis, parts=[part.slug], poseLimit=limit, label=part.title)
+        if parent:
+            joint["parent"] = parent.slug
+        joints.append(joint)
+
+    # Two branches leave the same rib pivot. Each sleeve rotates at its
+    # proximal end, keeping the overlap seated on the next sleeve.
+    torso = scene.part("dragon-body", "Dragon ribs", "The central pivot for the chest and hips.")
+    _sleeve(torso, BODY[2], BODY[3], 2)
+    hinge(torso, BODY[2][0], yaw, 14)
+    chest = scene.part("dragon-chest", "Dragon chest", "The arched chest carries the two shoulders.")
+    _sleeve(chest, BODY[1], BODY[2], 1)
+    hinge(chest, BODY[2][0], dip, 24, torso)
+    neck = scene.part("dragon-neck", "Dragon neck", "A separate neck hinge leads the turn.")
+    _sleeve(neck, BODY[0], BODY[1], 0)
+    hinge(neck, BODY[1][0], dip, 26, chest)
     head = scene.part("dragon-head", "Lacquered dragon head", "Tapered muzzle, amber eyes, swept antlers and curved fangs.")
     _head(head)
-    hinge(head, BODY[0][0], yaw, .12, 2.05, pose_limit=28)
-    chest = scene.part("dragon-chest", "Dragon chest links", "Arched neck and reaching forelegs on the hinged chest.")
-    _links(chest, BODY[:3])
-    hinge(chest, BODY[0][0], dip, .14, 2.40, True, 24)
-    torso = scene.part("dragon-body", "Dragon body links", "Jade flanks, ivory belly and swept hind legs with hooked claws.")
-    _links(torso, BODY[2:], first=2)
-    hinge(torso, BODY[2][0], yaw, .065, 2.10)
-    for i, (label, axis, amplitude, speed, reverse) in enumerate([
-        ("Tail root", yaw, .12, 2.45, False),
-        ("Tail shoulder", dip, .040, 2.75, True),
-        ("Submerged tail link", yaw, .16, 2.55, True),
-        ("Tail tip and streamers", dip, .050, 3.30, False),
-    ]):
-        slug = f"dragon-tail-{i + 1}"
-        link = scene.part(slug, label, "A tapered lacquer sleeve with a swept spine and gilt trim.")
-        _links(link, TAIL_DIPPED[i:i + 2], first=4+i)
-        if i == len(TAIL_DIPPED) - 2:
-            _tail_streamers(link, TAIL_DIPPED[-1], False)
-        hinge(link, TAIL_DIPPED[i][0], axis, amplitude, speed, reverse, (24, 18, 32, 18)[i])
-    # A torso root lets the head turn independently of the tail. Preserve every
-    # part binding. Move the chest pivot to its actual join with the torso.
-    head_joint, chest_joint, torso_joint, *tail_joints = joints
-    torso_joint.pop("parent", None)
-    chest_joint["parent"] = torso_joint["id"]
-    chest_joint["pivot"] = BODY[2][0]
-    head_joint["parent"] = chest_joint["id"]
+    hinge(head, BODY[0][0], yaw, 28, neck)
     jaw = scene.part("dragon-jaw", "Hinged lower jaw", "Slender ivory mandible with inset tongue, fangs and a vermilion chin crest.")
     _jaw(jaw)
-    jaw_joint = dict(id=jaw.slug, pivot=JAW, axis=dip, parent=head.slug, parts=[jaw.slug],
-                     amplitude=.12, speed=2.1, phase=-pi/2, poseLimit=10, label=jaw.title)
-    joints = [torso_joint, chest_joint, head_joint, jaw_joint, *tail_joints]
-    scene.rigs.append(dict(name="Water dragon", joints=joints, clips=dragon_clips(joints)))
+    hinge(jaw, JAW, dip, 10, head)
+    hips = scene.part("dragon-hips", "Dragon hips", "A flexible waist supports both hind legs and the tail.")
+    _sleeve(hips, BODY[3], BODY[4], 3)
+    hinge(hips, BODY[3][0], yaw, 26, torso)
+    parent = hips
+    for i, (label, axis, limit) in enumerate([
+        ("Tail root", yaw, 24), ("Tail shoulder", dip, 18),
+        ("Submerged tail link", yaw, 32), ("Tail tip", dip, 18),
+    ]):
+        link = scene.part(f"dragon-tail-{i+1}", label, "A tapered lacquer sleeve with a swept spine and gilt trim.")
+        _sleeve(link, TAIL_DIPPED[i], TAIL_DIPPED[i+1], 4+i)
+        hinge(link, TAIL_DIPPED[i][0], axis, limit, parent)
+        parent = link
+    tip = scene.part("dragon-streamers", "Tail streamers", "The narrow tip flicks after the last sleeve.")
+    _tail_streamers(tip, TAIL_DIPPED[-1], False)
+    hinge(tip, TAIL_DIPPED[-1][0], yaw, 30, parent)
 
     raised = scene.part("dragon-raised", "Raised puppet pose", "The same head and body with the tail joints angled up.")
     raised.visible = False
@@ -294,6 +291,20 @@ def _dragon(scene: Scene) -> None:
     _links(raised, BODY)
     _links(raised, TAIL_RAISED, first=4)
     _tail_streamers(raised, TAIL_RAISED[-1], True)
+
+    for i, pair, anchor in [(1, "front", chest), (3, "hind", hips)]:
+        root = _lerp(BODY[i][0], BODY[i+1][0], .66)
+        for side, label in [(-1, "left"), (1, "right")]:
+            slug = f"dragon-{pair}-{label}"
+            title = f"{label.title()} {pair}"
+            upper = scene.part(slug, title + " leg", "The upper limb swings from the body.")
+            lower = scene.part(slug+"-claw", title + " claw", "The lower limb folds at the elbow or hock.")
+            socket, elbow = _leg(upper, lower, root, side, i == 3)
+            hinge(upper, socket, dip, 28, anchor)
+            hinge(lower, elbow, dip, 30, upper)
+            _leg(raised, raised, root, side, i == 3)
+
+    scene.rigs.append(dict(name="Water dragon", joints=joints, clips=dragon_clips(joints)))
 
 
 def _shelter(part: Part) -> None:

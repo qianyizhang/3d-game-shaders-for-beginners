@@ -48,32 +48,44 @@ function frame(direction: Vector3) {
   return new Quaternion().setFromAxisAngle(up, yaw).multiply(new Quaternion().setFromAxisAngle(across, pitch));
 }
 
-// Each joint aims its original link at the next point on the route. Never
-// move a child pivot: articulation has to preserve the length of every shell.
+// Sample a moving spine from the ribs outwards. A signed offset along
+// the skeleton gives each segment a different phase of the same stroke.
 export function bindDragon(joints: Group[]) {
   const parts = new Map(joints.map(node => [node.name, node]));
-  const root = parts.get("dragon-body"), head = parts.get("dragon-head");
-  const chest = parts.get("dragon-chest"), jaw = parts.get("dragon-jaw");
-  const tail = [1, 2, 3, 4].map(n => parts.get("dragon-tail-" + n));
-  if (!root || !head || !chest || !jaw || tail.some(node => !node)) return;
+  const get = (id: string) => parts.get("dragon-" + id)!;
+  const root = get("body"), jaw = get("jaw"), head = get("head");
+  const neck = get("neck"), chest = get("chest");
+  const trail = [root, get("hips"), ...[1, 2, 3, 4].map(i => get("tail-" + i)), get("streamers")];
+  const legs = ["front", "hind"].flatMap((pair, i) => ["left", "right"].map((side, j) => ({
+    upper: get(pair + "-" + side), lower: get(pair + "-" + side + "-claw"),
+    rear: i === 1, side: j ? 1 : -1,
+  })));
+  if (!jaw || !head || !neck || !chest || trail.some(n => !n) || legs.some(l => !l.upper || !l.lower)) return;
   const rest = root.position.clone();
-  const neckLength = head.position.length() * size;
-  const neckRest = frame(head.position.clone().negate()).invert();
-  let length = 0;
-  const links = [root, ...tail].map((node, i) => {
-    const bone = tail[i]?.position ?? new Vector3(.44, -.24, .09);
-    length += size * bone.length();
-    return { node: node!, delay: length, correction: frame(bone).invert() };
-  });
-  const origin = new Vector3();
-  const parent = new Quaternion();
-  const direction = new Vector3();
-  const aim = (node: Group, target: Vector3, correction: Quaternion, roll: Quaternion, forward: boolean) => {
-    // Keep the lead in world space for the head's look-ahead tangent.
-    direction.subVectors(target, node.getWorldPosition(origin));
-    if (forward) direction.negate();
-    node.parent!.getWorldQuaternion(parent);
-    node.quaternion.copy(parent.invert()).multiply(frame(direction)).multiply(roll).multiply(correction);
+
+  // Correct for the sculpted rest curve once. The pivots themselves never
+  // translate relative to their parent, even during the inverted pose.
+  const links: { node: Group; offset: number; correction: Quaternion }[] = [];
+  let back = 0, front = 0;
+  for (const [i, node] of trail.entries()) {
+    const bone = trail[i + 1]?.position ?? new Vector3(1.13, .35, .28);
+    const length = bone.length() * size;
+    links.push({ node, offset: back + length / 2, correction: frame(bone).invert() });
+    back += length;
+  }
+  for (const [node, next] of [[chest, neck], [neck, head]] as const) {
+    const bone = next.position.clone().negate();
+    const length = bone.length() * size;
+    links.push({ node, offset: front - length / 2, correction: frame(bone).invert() });
+    front -= length;
+  }
+  const world = new Quaternion();
+  const local = new Quaternion();
+  const orient = (node: Group, yaw: number, pitch: number, roll: Quaternion, correction?: Quaternion) => {
+    world.setFromAxisAngle(up, yaw).multiply(local.setFromAxisAngle(across, pitch)).multiply(roll);
+    if (correction) world.multiply(correction);
+    node.parent!.getWorldQuaternion(local);
+    node.quaternion.copy(local.invert()).multiply(world);
   };
 
   return (time: number, active: boolean, impact: Vector3) => {
@@ -88,25 +100,36 @@ export function bindDragon(joints: Group[]) {
     root.scale.setScalar(size);
     root.position.copy(pondPoint(d));
     root.position.y = leap(d);
-    for (const { node, delay, correction } of links) {
-      const target = pondPoint(d - delay);
-      const tangent = pondPoint(d - delay + .1).sub(target).normalize();
-      // A travelling lateral ripple leads into a delayed flick of the tip.
-      const wave = Math.sin(2 * beat - delay * 2.1);
-      target.addScaledVector(tangent, -.12);
-      target.addScaledVector(tangent.cross(up), .08 * delay * wave);
-      target.y = leap(d - .45 * delay) - delay * .118 + .055 * delay * wave;
-      aim(node, target, correction, twist(d - .135 * delay), false);
+    // Spread takeoff and reentry over the spine instead of releasing the
+    // whole tail when the ribs reach the water.
+    const lift = .5 + .5 * Math.cos(2 * beat);
+    const stroke = 5 * beat + 1.25;
+    for (const { node, offset, correction } of links) {
+      const s = d - offset;
+      const tangent = pondPoint(s - .25).sub(pondPoint(s + .25));
+      const phase = stroke - offset * 2.15;
+      const yaw = -Math.atan2(tangent.z, tangent.x) + (.34 + .085 * offset) * Math.sin(phase);
+      const path = d - offset * .35;
+      const slope = Math.atan2(leap(path - .48) - leap(path + .48), 1.85);
+      const flex = .5 + .5 * Math.cos(2 * beat - .56 * offset);
+      const bend = (.22 + .18 * flex) * Math.cos(phase);
+      const pitch = slope * flex + bend - .075;
+      orient(node, yaw, pitch, twist(d - .14 * offset), correction);
     }
-    const lead = pondPoint(d + neckLength);
-    lead.y = leap(d + .40) + .25;
-    aim(chest, lead, neckRest, twist(d + .08), true);
-    const look = pondPoint(d + neckLength + .55).sub(lead);
-    look.y = -.35 * Math.sin(2 * beat) + .08;
-    chest.getWorldQuaternion(parent);
-    head.quaternion.copy(parent.invert()).multiply(frame(look.negate())).multiply(twist(d + .18));
-    head.rotateY(.32 * Math.sin(4 * beat + 1.3));
+    const look = pondPoint(d - front).sub(pondPoint(d - front + .55));
+    orient(head, -Math.atan2(look.z, look.x) + .25 * Math.sin(stroke + 3),
+      .46 * Math.sin(2 * beat) - .16 + .18 * Math.cos(stroke + 3.4), twist(d + .2));
     jaw.rotation.set(0, 0, .03 + .44 * Math.cos(beat + .32) ** 6);
+
+    // Diagonal pairs paddle out of phase. The forefeet reach on ascent,
+    // then the elbows fold and the hind feet trail as the chest rolls.
+    for (const { upper, lower, rear, side } of legs) {
+      const phase = stroke + (rear ? -1.2 : 1.2);
+      const swing = side * Math.sin(phase);
+      const reach = -Math.sin(2 * beat);
+      upper.rotation.set(side * (.24 * lift + .15 * swing), 0, .48 * swing + (rear ? .38 : -.43 * reach));
+      lower.rotation.set(0, 0, .56 * side * Math.sin(phase - .95) + (rear ? -.42 : .32) * lift);
+    }
 
     const since = wrap(d - straight / 2 - flight, half);
     const landing = pondPoint(d - since);
