@@ -9,10 +9,10 @@ import tempfile
 import wave
 
 from motion import FPS, LAST
-from sound import RATE, SAMPLES
+from sound import RATE
 
 
-def inspect(path):
+def inspect(path, *, count=LAST, size=None):
     meta = json.loads(
         subprocess.check_output(
             [
@@ -34,13 +34,14 @@ def inspect(path):
         video["codec_name"] != "h264"
         or video["pix_fmt"] != "yuv420p"
         or Fraction(video["avg_frame_rate"]) != FPS
-        or int(video["nb_frames"]) != LAST
-        or video["width"] * 9 != video["height"] * 16
+        or int(video["nb_frames"]) != count
+        or (size is None and video["width"] * 9 != video["height"] * 16)
+        or (size is not None and (video["width"], video["height"]) != size)
     ):
         raise ValueError(f"Unexpected picture format: {video}")
     if sound["codec_name"] != "aac" or sound["channels"] != 2 or int(sound["sample_rate"]) != RATE:
         raise ValueError(f"Unexpected soundtrack: {sound}")
-    if any(abs(float(stream["duration"]) - LAST / FPS) > 0.002 for stream in meta):
+    if any(abs(float(stream["duration"]) - count / FPS) > 0.002 for stream in meta):
         raise ValueError("Picture and sound do not cover the take.")
     subprocess.run(
         ["ffmpeg", "-v", "error", "-xerror", "-i", str(path), "-map", "0", "-f", "null", "-"],
@@ -49,20 +50,49 @@ def inspect(path):
     return meta
 
 
-def encode(frames, mix, output):
-    expected = {f"{n:04d}.png" for n in range(1, LAST + 1)}
+def check_inputs(frames, mix, count):
+    expected = {f"{n:04d}.png" for n in range(1, count + 1)}
     actual = {f.name for f in frames.glob("*.png") if f.is_file()}
     if expected != actual:
         raise ValueError(f"Frame sequence incomplete or mixed. Check {sorted(expected ^ actual)[:4]}")
     with wave.open(str(mix)) as audio:
-        if (audio.getnchannels(), audio.getframerate(), audio.getnframes()) != (2, RATE, SAMPLES):
+        if (audio.getnchannels(), audio.getframerate(), audio.getnframes()) != (
+            2,
+            RATE,
+            count * RATE // FPS,
+        ):
             raise ValueError("The mix must span the full take in 48 kHz stereo.")
+
+
+def encode(frames, mix, output):
+    check_inputs(frames, mix, LAST)
     # Subtle optical falloff and fine monochrome grain after Cycles denoising.
     filters = (
         "vignette=angle=PI/7.6:eval=init,"
         "scale=in_range=full:out_range=tv:out_color_matrix=bt709:flags=lanczos+accurate_rnd,"
         "format=yuv420p,noise=c0s=2:c0f=t+u"
     )
+    inputs = [
+        "-framerate",
+        str(FPS),
+        "-start_number",
+        "1",
+        "-i",
+        str(frames / "%04d.png"),
+        "-i",
+        str(mix),
+        "-map",
+        "0:v:0",
+        "-map",
+        "1:a:0",
+        "-vf",
+        filters,
+    ]
+    return mux(inputs, output, "Al Dente", "Original 3D animation. Fictional character.", LAST, None)
+
+
+def mux(inputs, output, title, comment, count, size):
+    """Only replace a previous cut after both tracks pass a full decode."""
     with tempfile.TemporaryDirectory(dir=output.parent) as folder:
         result = Path(folder) / "verified.mp4"
         subprocess.run(
@@ -72,20 +102,7 @@ def encode(frames, mix, output):
                 "-v",
                 "error",
                 "-xerror",
-                "-framerate",
-                str(FPS),
-                "-start_number",
-                "1",
-                "-i",
-                str(frames / "%04d.png"),
-                "-i",
-                str(mix),
-                "-map",
-                "0:v:0",
-                "-map",
-                "1:a:0",
-                "-vf",
-                filters,
+                *inputs,
                 "-c:v",
                 "libx264",
                 "-profile:v",
@@ -109,14 +126,14 @@ def encode(frames, mix, output):
                 "-movflags",
                 "+faststart",
                 "-metadata",
-                "title=Al Dente",
+                "title=" + title,
                 "-metadata",
-                "comment=Original 3D animation. Fictional character.",
+                "comment=" + comment,
                 str(result),
             ],
             check=True,
         )
-        streams = inspect(result)
+        streams = inspect(result, count=count, size=size)
         result.replace(output)
     return streams
 

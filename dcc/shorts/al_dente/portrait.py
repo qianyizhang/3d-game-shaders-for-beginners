@@ -150,7 +150,7 @@ def oral(root, enamel):
     return mat
 
 
-def eye(col, head, side, takes):
+def eye(col, head, side, takes, center=30.1, iris_tint=(1.0, 1.0, 1.0)):
     # Pigmented iris behind a single wet highlight. Iris geometry follows the
     # corneal cap so gaze changes and glints move independently.
     name = "Left" if side == 1 else "Right"
@@ -169,7 +169,7 @@ def eye(col, head, side, takes):
     offset = node(t, "VectorMath")
     offset.operation = "SUBTRACT"
     link(t, relative.outputs["Object"], offset.inputs[0])
-    offset.inputs[1].default_value = ([30.1 * side, -141.4, 795.45] - LIP) * 0.001
+    offset.inputs[1].default_value = ([center * side, -141.4, 795.45] - LIP) * 0.001
     norm = node(t, "VectorMath")
     norm.operation = "MULTIPLY"
     link(t, offset.outputs[0], norm.inputs[0])
@@ -232,6 +232,7 @@ def eye(col, head, side, takes):
                 rgb = np.array([0.052, 0.044, 0.029]) * (0.45 + 0.8 * f)
             elif r > 2.57:
                 rgb = np.array([0.056, 0.033, 0.013]) * (0.3 + f**2 * 3.2)
+                rgb *= iris_tint
                 if r < 3.8:
                     rgb *= (1.25, 0.99, 0.6)
             else:
@@ -241,12 +242,23 @@ def eye(col, head, side, takes):
     for a in takes:
         yaw, down = a.gaze
         R = rotate(Z, yaw - 1.6 * side) @ rotate(X, down)
-        transform(mount, [30.1 * side, -128.05, 797.1] - LIP, R, a.frame)
+        transform(mount, [center * side, -128.05, 797.1] - LIP, R, a.frame)
 
 
-def build(takes, root):
-    col = group("01   |   Luca")
-    actor = Portrait(root, takes[0].face, hand_frame())
+def build(
+    takes,
+    root,
+    *,
+    actor=None,
+    label="Luca",
+    complexion=skin,
+    wardrobe=shirting,
+    eye_center=30.1,
+    iris_tint=(1.0, 1.0, 1.0),
+):
+    col = group("01   |   " + label)
+    if actor is None:
+        actor = Portrait(root, takes[0].face, hand_frame())
     head = item(col, "Head pivot")
     nodes = []
     for take in takes:
@@ -254,13 +266,13 @@ def build(takes, root):
         pts = actor.pose(take)
         if not nodes:
             shapes = [
-                ("Luca", actor.skin[1], actor.skin[2], skin(root), 2),
-                ("Shirt", actor.fabric[1], actor.fabric[2], shirting(root), 1),
+                (label, actor.skin[1], actor.skin[2], complexion(root), 2),
+                ("Shirt", actor.fabric[1], actor.fabric[2], wardrobe(root), 1),
                 ("Teeth", actor.teeth.faces, actor.teeth.uv, oral(root, True), 1),
                 ("Tongue", actor.tongue.faces, actor.tongue.uv, oral(root, False), 1),
             ]
-            for vertices, (label, faces, uv, mat, sub) in zip(pts, shapes, strict=True):
-                nodes.append(geom(col, label, vertices, faces, mat, uv, sub))
+            for vertices, (name, faces, uv, mat, sub) in zip(pts, shapes, strict=True):
+                nodes.append(geom(col, name, vertices, faces, mat, uv, sub))
             x, y, z = actor.model.neutral[actor.skin[0]].T
             coords = np.stack([0.5 + x / 176, (z - 665) / 224, x * 0], axis=1)
             weight = (smooth((z - 655) / 27) * smooth((-y - 62) / 43))[:, None]
@@ -271,7 +283,7 @@ def build(takes, root):
             morph(ob, take.frame, vertices)
     wet = surface("Tear meniscus", "ab7768", 0.092, **{"Coat Weight": 0.67, "Coat Roughness": 0.05})
     for side in (-1, 1):
-        eye(col, head, side, takes)
+        eye(col, head, side, takes, eye_center, iris_tint)
         rim = np.array([72, 53, 50, 47, 44, 41, 36, 33, 30, 27])
         if side > 0:
             mirror = actor.model.neutral[rim] * [-1, 1, 1]

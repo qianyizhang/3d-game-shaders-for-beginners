@@ -71,11 +71,11 @@ def sculpt():
 
 
 class Diner:
-    def __init__(self, folder):
+    def __init__(self, folder, targets=None):
         self.source = Path(folder)
         self.rest, self.faces, self.uv = obj(self.source / "3dobjs/base.obj", "body")
         self.neutral = self.rest.copy()
-        for name, amount in sculpt():
+        for name, amount in sculpt() if targets is None else targets:
             self.neutral += amount * self.target(name)
         rig = json.loads((self.source / "rigs/default.mhskel").read_text())
         self.bones = {
@@ -151,12 +151,12 @@ def index_faces(faces, uv, keep):
 
 
 class Portrait:
-    def __init__(self, folder, channels, grip):
-        self.model = a = Diner(folder)
+    def __init__(self, folder, channels, grip, *, model=None, suit="male_casualsuit01"):
+        self.model = a = model if model is not None else Diner(folder)
         self.channels = {key: a.target("faceunits/" + key) for key in channels}
         # Match the dental helpers to the longer downward arc of the lips.
         self.channels["jawOpen"][14992:15060, 2] -= 6.0
-        self.shirt = shirt = Fitted(a, "clothes/male_casualsuit01/male_casualsuit01")
+        self.shirt = shirt = Fitted(a, f"clothes/{suit}/{suit}")
         self.teeth = Fitted(a, "teeth/teeth_base/teeth_base")
         self.tongue = Fitted(a, "tongue/tongue01/tongue01")
         keep = (np.arange(len(a.neutral)) < 13380) & (a.neutral[:, 2] > 72)
@@ -183,7 +183,7 @@ class Portrait:
         self.swing *= smooth((a.neutral[:, 1] + 115) / 26) + smooth((669 - a.neutral[:, 2]) / 25)
         self.swing = np.minimum(1, self.swing)
 
-    def hold(self):
+    def hold(self, guides=None):
         """Skin each phalanx about its joint in an orthonormal palm frame."""
         a = self.model
         base = a.bones["wrist.R"][0]
@@ -193,13 +193,14 @@ class Portrait:
         local = (a.neutral - base) @ palm.T
         bent = local.copy()
         # Guide joints from the base to the tip. Preserve the three bone lengths.
-        guides = [
-            [(61, 45, -17), (90, 48, -38), (114, 35, -43)],
-            [(135, 29, -11), (152, 25, -26), (153, 18, -52)],
-            [(133, 3, -24), (133, 13, -49), (107, 13, -61)],
-            [(118, -20, -29), (104, -18, -53), (80, -15, -51)],
-            [(107, -38, -24), (94, -37, -40), (72, -34, -41)],
-        ]
+        if guides is None:
+            guides = [
+                [(61, 45, -17), (90, 48, -38), (114, 35, -43)],
+                [(135, 29, -11), (152, 25, -26), (153, 18, -52)],
+                [(133, 3, -24), (133, 13, -49), (107, 13, -61)],
+                [(118, -20, -29), (104, -18, -53), (80, -15, -51)],
+                [(107, -38, -24), (94, -37, -40), (72, -34, -41)],
+            ]
         total = np.maximum(sum(a.weights.values()), 1e-6)
         for finger, goals in enumerate(guides, 1):
             for segment, goal in enumerate(goals, 1):
