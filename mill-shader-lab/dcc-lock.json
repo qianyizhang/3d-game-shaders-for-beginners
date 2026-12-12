@@ -38,8 +38,8 @@
       "requiredJoints": []
     },
     "puppet-yard": {
-      "id": "puppet-yard-c226c094fe814b98",
-      "manifestSha256": "185f17ec125725663b3782293eae6d92904d507db967a75527bda2d99828c70d",
+      "id": "puppet-yard-6ebae4b9a03cbeb4",
+      "manifestSha256": "e48aeabda8cdb20078125b6278808f454a5df713efeff3ee78beb51d01bf6eed",
       "requiredParts": [
         "dragon-head",
         "dragon-jaw",

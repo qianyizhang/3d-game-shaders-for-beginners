@@ -5,6 +5,7 @@ import math
 import unittest
 
 from sources.pond_objects import make_object
+from sources.scene_gallery_puppet import build_puppet
 from sources.scene_gallery_station_ferry import build_ferry
 
 
@@ -46,6 +47,22 @@ def closed_volumes(part):
 
 
 class ArtGeometryTest(unittest.TestCase):
+    def test_dragon_profile_and_closed_shells_in_both_poses(self):
+        parts = build_puppet().parts
+        for name, part in parts.items():
+            if name.startswith("dragon-"):
+                with self.subTest(part=name):
+                    self.assertTrue(all(volume > 0 for volume in closed_volumes(part)))
+
+        low, high = parts["dragon-head"].bounds
+        # Even including the horns, the head is long and narrow. Both pairs
+        # of outstretched feet should extend well beyond it on either side.
+        width = high[2] - low[2]
+        self.assertGreater(high[0] - low[0], 2 * width)
+        for name in ("dragon-chest", "dragon-body"):
+            left, right = parts[name].bounds
+            self.assertGreater(right[2] - left[2], 1.5 * width)
+
     def test_koi_shells_and_fins_remain_closed_with_vertical_tail_fans(self):
         for name in ("amber-koi", "vermilion-koi"):
             model = make_object(name)

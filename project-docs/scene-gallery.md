@@ -83,7 +83,8 @@ The dragon stays upright on the return leap. Pause and step through the
 7.2-second lap to inspect the jaw, the tail or the two layers of spray.
 Overview fits the puppet
 at 72% scale for the turns. The other settings and manual pose lesson retain
-the full-size, anchored rig so the banded tail stays available for refraction.
+the full-size, anchored rig so the gold stripe along the jade tail stays
+available for refraction.
 The [circuit](../mill-shader-lab/src/dragon.ts) steers the rigid links, with
 timed spray and radial waves in the water passes. These are visual effects,
 without fluid simulation.

@@ -229,7 +229,7 @@
     ]
   },
   "puppet-yard": {
-    "subject": "the dragon’s banded tail",
+    "subject": "the dragon’s gold-edged tail",
     "shots": [
       {
         "slug": "overview",
@@ -253,7 +253,7 @@
       {
         "slug": "waterline",
         "title": "Tail at the waterline",
-        "description": "Follow the brass bands as the tail bends below the surface.",
+        "description": "Trace the gold stripe between the jade scales and ivory belly as the tail dives.",
         "target": [
           0.13,
           0.2,

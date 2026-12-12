@@ -35,7 +35,7 @@ function leap(distance: number) {
 }
 
 // Twist around the aimed link, before correcting for its rest axis. The
-// head starts first, with the fan completing the roll just before reentry.
+// head starts first, with the tail completing the roll just before reentry.
 function twist(distance: number) {
   const s = wrap(distance + half - straight / 2, 2 * half) - half;
   const fraction = Math.max(0, Math.min(1, (s + 1.18) / 2.34));
@@ -67,8 +67,10 @@ export function bindDragon(joints: Group[]) {
   });
   const origin = new Vector3();
   const parent = new Quaternion();
+  const direction = new Vector3();
   const aim = (node: Group, target: Vector3, correction: Quaternion, roll: Quaternion, forward: boolean) => {
-    const direction = target.sub(node.getWorldPosition(origin));
+    // Keep the lead in world space for the head's look-ahead tangent.
+    direction.subVectors(target, node.getWorldPosition(origin));
     if (forward) direction.negate();
     node.parent!.getWorldQuaternion(parent);
     node.quaternion.copy(parent.invert()).multiply(frame(direction)).multiply(roll).multiply(correction);
@@ -89,7 +91,7 @@ export function bindDragon(joints: Group[]) {
     for (const { node, delay, correction } of links) {
       const target = pondPoint(d - delay);
       const tangent = pondPoint(d - delay + .1).sub(target).normalize();
-      // A travelling lateral ripple leads into a delayed flick of the fan.
+      // A travelling lateral ripple leads into a delayed flick of the tip.
       const wave = Math.sin(2 * beat - delay * 2.1);
       target.addScaledVector(tangent, -.12);
       target.addScaledVector(tangent.cross(up), .08 * delay * wave);

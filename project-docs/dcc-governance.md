@@ -77,7 +77,7 @@ masters. Other objects still use scene-space recipes.
 
 ## Rebuild the current selection
 
-The new puppet yard (`puppet-yard-c226c094fe814b98`) is local. The public
+The new puppet yard (`puppet-yard-6ebae4b9a03cbeb4`) is local. The public
 recovery record still describes the earlier artwork. From a fresh checkout
 run `python3.12 dcc/rebuild_selected.py` before preparing the gallery or Lab.
 This recreates the five current packages under `.local/dcc/restored` without

@@ -45,8 +45,11 @@ parity claim.
   at this review. The [December Lab update](scene-gallery.md) later adopted
   both deliveries. The subsequent [pond circuit](scene-gallery.md) replaces
   Ribbon dance with Crest and snap in `puppet-yard-c226c094fe814b98`. It adds a
-  jaw hinge, carved muzzle, swept antlers and split tail fan. The neutral DCC
-  clip stays in place. The Lab owns travel, jumps and water effects.
+  jaw hinge, carved muzzle, swept antlers and split tail fan. The current
+  [local selection](dcc-governance.md#rebuild-the-current-selection) keeps the
+  eight joints and lengthens the neck. The forelegs move with the chest and
+  the hind legs with the torso. Tapered streamers follow the last tail link.
+  The neutral DCC clip stays in place. The Lab owns travel, jumps and water effects.
 - **Verified:** Authored motion math/limits/loop tests, instance remapping,
   offline gallery and nine-clip browser journeys, clean recovery, video playback
   and sampled visual review. See the bundle record for exact checks and limits.
