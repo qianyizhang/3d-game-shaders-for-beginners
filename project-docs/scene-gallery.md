@@ -78,8 +78,10 @@ pose changes between sides; the camera, light and water settings are shared.
 lets you play or step again.
 
 **Play circuit** in the puppet yard opens Spaces at the pond overview and
-restarts the dragon. A 7.2-second lap has two leaps. Pause and step to inspect
-the jaw, the trailing fan or the rings at landing. Overview fits the puppet
+restarts the dragon. The front leap carries a full roll from head to tail.
+The dragon stays upright on the return leap. Pause and step through the
+7.2-second lap to inspect the jaw, the tail or the two layers of spray.
+Overview fits the puppet
 at 72% scale for the turns. The other settings and manual pose lesson retain
 the full-size, anchored rig so the banded tail stays available for refraction.
 The [circuit](../mill-shader-lab/src/dragon.ts) steers the rigid links, with

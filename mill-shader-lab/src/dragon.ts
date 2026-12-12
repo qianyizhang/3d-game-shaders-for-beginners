@@ -7,7 +7,8 @@ const half = straight + Math.PI * radius;
 export const lapSeconds = 7.2;
 const speed = 2 * half / lapSeconds;
 const size = .72;
-const flight = 1.64;
+const flight = 1.88;
+const spine = new Vector3(1, 0, 0);
 const up = new Vector3(0, 1, 0);
 const across = new Vector3(0, 0, 1);
 const wrap = (n: number, period: number) => ((n % period) + period) % period;
@@ -24,13 +25,21 @@ export function pondPoint(distance: number) {
 
 function leap(distance: number) {
   const s = wrap(distance + (half - straight) / 2, half) - half / 2;
-  const height = wrap(distance + (half - straight) / 2, 2 * half) < half ? 1.78 : 1.28;
+  const height = wrap(distance + (half - straight) / 2, 2 * half) < half ? 4.1 : 2.65;
   // Ballistic rise and fall, followed by a short dip as the body hits water.
   const parabola = 1 - (s / flight) ** 2;
   // Ease the splice into the submerged part of the path.
-  const air = (parabola + Math.hypot(parabola, .10)) / 2;
+  const air = (parabola + Math.hypot(parabola, .15)) / 2;
   const dip = Math.exp(-(((Math.abs(s) - flight - .12) / .26) ** 2));
-  return .14 + height * air - .215 * dip;
+  return .14 + height * air - .25 * dip;
+}
+
+// Twist around the aimed link, before correcting for its rest axis. The
+// head starts first, with the fan completing the roll just before reentry.
+function twist(distance: number) {
+  const s = wrap(distance + half - straight / 2, 2 * half) - half;
+  const fraction = Math.max(0, Math.min(1, (s + 1.18) / 2.34));
+  return new Quaternion().setFromAxisAngle(spine, Math.PI * (1 - Math.cos(Math.PI * fraction)));
 }
 
 function frame(direction: Vector3) {
@@ -58,11 +67,11 @@ export function bindDragon(joints: Group[]) {
   });
   const origin = new Vector3();
   const parent = new Quaternion();
-  const aim = (node: Group, target: Vector3, correction: Quaternion, forward: boolean) => {
+  const aim = (node: Group, target: Vector3, correction: Quaternion, roll: Quaternion, forward: boolean) => {
     const direction = target.sub(node.getWorldPosition(origin));
     if (forward) direction.negate();
     node.parent!.getWorldQuaternion(parent);
-    node.quaternion.copy(parent.invert()).multiply(frame(direction)).multiply(correction);
+    node.quaternion.copy(parent.invert()).multiply(frame(direction)).multiply(roll).multiply(correction);
   };
 
   return (time: number, active: boolean, impact: Vector3) => {
@@ -72,8 +81,8 @@ export function bindDragon(joints: Group[]) {
       root.scale.setScalar(1);
       return;
     }
-    const d = time * speed + straight / 2 - .42;
-    const beat = 4 * Math.PI * time / lapSeconds;
+    const d = time * speed + straight / 2 - 1.36;
+    const beat = Math.PI * (d - straight / 2) / half;
     root.scale.setScalar(size);
     root.position.copy(pondPoint(d));
     root.position.y = leap(d);
@@ -85,17 +94,17 @@ export function bindDragon(joints: Group[]) {
       target.addScaledVector(tangent, -.12);
       target.addScaledVector(tangent.cross(up), .08 * delay * wave);
       target.y = leap(d - .45 * delay) - delay * .118 + .055 * delay * wave;
-      aim(node, target, correction, false);
+      aim(node, target, correction, twist(d - .135 * delay), false);
     }
     const lead = pondPoint(d + neckLength);
     lead.y = leap(d + .40) + .25;
-    aim(chest, lead, neckRest, true);
+    aim(chest, lead, neckRest, twist(d + .08), true);
     const look = pondPoint(d + neckLength + .55).sub(lead);
-    look.y = .16 * Math.cos(beat + .9);
+    look.y = -.35 * Math.sin(2 * beat) + .08;
     chest.getWorldQuaternion(parent);
-    head.quaternion.copy(parent.invert()).multiply(frame(look.negate()));
-    head.rotateY(.21 * Math.sin(2 * beat + 1.3));
-    jaw.rotation.set(0, 0, .035 + .32 * Math.max(0, Math.cos(beat - .28)) ** 2);
+    head.quaternion.copy(parent.invert()).multiply(frame(look.negate())).multiply(twist(d + .18));
+    head.rotateY(.32 * Math.sin(4 * beat + 1.3));
+    jaw.rotation.set(0, 0, .03 + .44 * Math.cos(beat + .32) ** 6);
 
     const since = wrap(d - straight / 2 - flight, half);
     const landing = pondPoint(d - since);
@@ -110,18 +119,21 @@ export function bindSpray(scene: Scene, material: RawShaderMaterial) {
   const spray = new Group();
   spray.name = "Landing spray";
   scene.add(spray);
-  const drops = Array.from({ length: 26 }, (_, i) => {
+  const direction = new Vector3();
+  const drops = Array.from({ length: 52 }, (_, i) => {
     const mesh = new Mesh(geometry, material);
     mesh.name = "Splash";
     mesh.layers.set(1);
     spray.add(mesh);
     const angle = i * 2.39996;
-    const outward = 1.1 + .9 * (i % 5) / 4;
-    const velocity = new Vector3(outward * Math.cos(angle), 2.1 + 2.2 * (i % 7) / 6, outward * Math.sin(angle));
+    // A tall crown at the entry point and a low, fast outer fan.
+    const crown = i % 2 === 0;
+    const outward = (crown ? .78 : 1.8) + .88 * (i % 5) / 4;
+    const velocity = new Vector3(outward * Math.cos(angle), (crown ? 4.6 : 2.3) + 2 * (i % 7) / 6, outward * Math.sin(angle));
     return { mesh, velocity, delay: .033 * (i % 6) };
   });
   return ({ x, y, z: age }: Vector3) => {
-    spray.visible = age >= 0 && age < 1.1;
+    spray.visible = age >= 0 && age < 1.55;
     if (!spray.visible) return;
     spray.position.set(x, 0, y);
     for (const { mesh, velocity, delay } of drops) {
@@ -129,9 +141,9 @@ export function bindSpray(scene: Scene, material: RawShaderMaterial) {
       mesh.position.copy(velocity).multiplyScalar(t);
       mesh.position.y -= 4.9 * t * t;
       mesh.visible = t > 0 && mesh.position.y > 0;
-      const r = .046 * (1 - .72 * t);
+      const r = .067 * (1 - .56 * t);
       mesh.scale.set(r, r * (1.15 + .4 * Math.abs(velocity.y - 9.8*t)), r);
-      mesh.rotation.z = -.38 * velocity.x * Math.sign(velocity.y - 9.8*t);
+      mesh.quaternion.setFromUnitVectors(up, direction.copy(velocity).addScaledVector(up, -9.8*t).normalize());
     }
   };
 }

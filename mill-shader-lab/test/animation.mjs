@@ -54,12 +54,14 @@ await withLab(async ({ base, context }) => {
   // The independently advected water texture has no 7.2-second loop.
   await reveal("scene-effects");
   await check("flow", false);
+  const start = await shot();
+  await step(42);
   const crest = await shot();
-  await step(74);
+  await step(80);
   const splash = await shot();
   assert.ok((await pixelStats(page, crest, splash)).count > 5000);
-  await step(432 - 74);
-  await samePixels(page, crest, await shot(), "The full dragon lap joins exactly");
+  await step(432 - 122);
+  await samePixels(page, start, await shot(), "The full dragon lap joins exactly");
   await open("refraction");
   await $("changes").click();
   const diff = await shot();

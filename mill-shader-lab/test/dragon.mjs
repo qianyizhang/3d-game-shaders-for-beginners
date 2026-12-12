@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { Group, Vector3 } from "three";
+import { Group, PerspectiveCamera, Vector3 } from "three";
 import { createServer } from "vite";
 
 const folder = new URL("../../.local/mill-assets/scene-gallery/puppet-yard/", import.meta.url);
@@ -43,6 +43,16 @@ let maxStep = 0, dry = 0, wet = 0, contacts = 0;
 const root = nodes.get("dragon-body");
 const rest = root.position.clone();
 const quadrants = new Set();
+const { fov, near, far, target, offset } = model.waterline;
+const camera = new PerspectiveCamera(fov, 4 / 3, near, far);
+camera.position.fromArray(target).add(new Vector3(...offset));
+camera.lookAt(new Vector3(...target));
+camera.updateMatrixWorld();
+const projected = new Vector3();
+let extent = 0, previousRoll = 0, turns = 0;
+const restAxis = nodes.get("dragon-tail-1").position.clone().normalize();
+const up = new Vector3(0, 1, 0);
+const dorsal = up.clone().projectOnPlane(restAxis).normalize();
 let peak = -Infinity;
 for (let i = 0; i <= steps; ++i) {
   drive(i / 60, true, impact);
@@ -55,10 +65,22 @@ for (let i = 0; i <= steps; ++i) {
     point.copy(v).applyMatrix4(node.matrixWorld);
     low.min(point);
     high.max(point);
+    projected.copy(point).project(camera);
+    extent = Math.max(extent, Math.abs(projected.x), Math.abs(projected.y));
     floor = Math.min(floor, point.y);
     if (point.x > -4.25 && point.x < -2.55 && point.z < -.215) assert.ok(point.y > -.25, "Rear step");
     if (point.x > -4.25 && point.x < -2.55 && point.z < .25) assert.ok(point.y > -.52, "Lower step");
   }
+  // Measure the rendered torso around its longitudinal axis, excluding
+  // ordinary pitch on the climb and yaw on the turns.
+  const axis = restAxis.clone().applyQuaternion(root.quaternion);
+  const vertical = up.clone().projectOnPlane(axis).normalize();
+  const back = dorsal.clone().applyQuaternion(root.quaternion);
+  const roll = Math.atan2(axis.dot(vertical.clone().cross(back)), vertical.dot(back));
+  const change = roll - previousRoll;
+  turns += Math.atan2(Math.sin(change), Math.cos(change)) / (2 * Math.PI);
+  previousRoll = roll;
+  if (back.y < -.5) assert.ok(floor > 0, "The inversion must clear the water");
   peak = Math.max(peak, floor);
   if (floor > 0) dry++;
   if (floor < -.08) wet++;
@@ -72,13 +94,15 @@ for (let i = 0; i <= steps; ++i) {
     if (i === steps) node.matrixWorld.elements.forEach((v, j) => assert.ok(Math.abs(v - start.get(name).elements[j]) < 1e-6));
   }
 }
+assert.ok(Math.abs(turns - 1) < 1e-6, "One full airborne roll");
+assert.ok(extent < .95, "Keep the horns and tail in the overview");
 assert.equal(contacts, 2, "Two water entries per circuit");
 assert.equal(quadrants.size, 4);
 assert.ok(maxStep < .18, "Avoid sudden joint snaps at a bend");
-assert.ok(dry > 60 && wet > 200 && peak > 1, "Clear the water, then return to it");
+assert.ok(dry > 60 && wet > 200 && peak > 3, "Clear the water, then return to it");
 assert.ok(low.x > -5.14 && high.x < 4.93 && low.z > -.64 && high.z < 4.83, "Clear the pool rim");
 assert.ok(low.y > -.81, "Keep the tail above the tiles");
 drive(1, false, impact);
 assert.ok(root.position.equals(rest) && root.scale.equals(new Vector3(1, 1, 1)));
 assert.equal(impact.z, -1);
-console.log("Dragon circuit passed", { dry, wet, peak, contacts, maxStep });
+console.log("Dragon circuit passed", { dry, wet, peak, contacts, maxStep, extent, turns });

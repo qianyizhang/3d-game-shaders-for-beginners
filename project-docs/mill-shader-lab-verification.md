@@ -93,8 +93,9 @@ requires a frozen frame and joint edit, covered separately by the kit tests.
 Pixel coverage alone cannot establish how easy a change is to see.
 
 Run `node test/dragon.mjs` with the prepared puppet yard to sample a full
-lap at 60 Hz, including clearance over the tiles and steps, two landings,
-the transform seam and the return to the anchored rig. The browser animation
+lap at 60 Hz, including clearance over the tiles and steps, one full airborne
+roll, two landings, framing, the transform seam and the return to the anchored rig.
+The browser animation
 check holds the independent flow texture still for the lap image comparison.
 
 To regenerate the browser side of the local comparison gallery:
