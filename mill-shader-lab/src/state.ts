@@ -157,6 +157,7 @@ export class LabState {
     data.flow = data.wheel = data.props = data.legacyLink = true;
     data.side = "B";
     this.restoreBookmark(lesson.scene, lesson.entryPose);
+    if (lesson.action === "sweep") this.holdSweep();
   }
   resetLesson(): ActionResult {
     if (!this.#lesson) return rejected("unavailable");

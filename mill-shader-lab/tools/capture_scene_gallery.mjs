@@ -65,6 +65,8 @@ await withLab(async ({ base, context }) => {
       if (shot === waterline) assert.ok((await ui.$("lesson-task").textContent()).includes(entry.subject));
       if (shot !== waterline) await save(entry.slug + "-" + shot.slug);
       if (shot === waterline) {
+        assert.equal(await ui.$("rior").inputValue(), String(experiment));
+        await ui.control("rior", Number(reference));
         assert.equal(await ui.$("rior").inputValue(), reference);
         const a = await save(entry.slug + "-" + shot.slug);
         viewport ??= await ui.$("scene").evaluate(canvas => [canvas.width, canvas.height]);

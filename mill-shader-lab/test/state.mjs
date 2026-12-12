@@ -185,7 +185,7 @@ test("effect edits and pinning select B without cancelling a sweep replay", () =
   assert.equal(state.frame, 61);
   ok(state.resetLesson());
   assert.deepEqual(state.advance(2000, 1), { applied: true, changed: false });
-  assert.equal(state.sweepFrame, null);
+  assert.equal(state.sweepFrame, 16, "Reset shows a sampled frame with visible motion blur");
 });
 
 test("bookmark changes keep comparison values; lesson entry cancels a pending sweep", () => {

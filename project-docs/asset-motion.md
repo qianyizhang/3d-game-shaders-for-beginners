@@ -43,7 +43,8 @@ parity claim.
 - **Selected:** `glasshouse-f130110d7d563326` and
   `puppet-yard-fcb13f71f2b55152`. Geometry/map bytes and Lab pins were unchanged
   at this review. The [December Lab update](scene-gallery.md) later adopted
-  both deliveries while keeping Lab playback independent.
+  both deliveries. Its adapter now uses Brisk swim and Ribbon dance with the
+  Lab's own clock, rest pose and scene paths.
 - **Verified:** Authored motion math/limits/loop tests, instance remapping,
   offline gallery and nine-clip browser journeys, clean recovery, video playback
   and sampled visual review. See the bundle record for exact checks and limits.

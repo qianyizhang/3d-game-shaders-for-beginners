@@ -44,7 +44,7 @@
       <section class="stage" aria-labelledby="scene-name">
         <div class="stage-head">
           <h2 id="scene-name"></h2>
-          <label><span class="sr">Camera setting</span><select id="bookmark"></select></label>
+          <label><select id="bookmark" aria-label="Camera setting"></select></label>
         </div>
         <div class="viewport">
           <canvas id="scene" tabindex="0" aria-label="Mill scene" aria-describedby="camera-help"></canvas>
@@ -58,27 +58,37 @@
           <button type="button" id="step" aria-label="Step frame" title="Step frame"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M1 1l9 6-9 6zM11 1h2v12h-2z"/></svg></button>
           <output id="clock" aria-label="Scene frame"></output>
           <div class="grow"></div>
-          <button type="button" id="drag-mode" title="Switch drag mode">Orbit</button>
-          <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
-          <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
           <button type="button" id="overview">Overview</button>
+          <details class="help" id="camera-info"><summary>Camera</summary>
+            <div class="toolbar">
+              <button type="button" id="drag-mode" title="Switch drag mode">Orbit</button>
+              <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+              <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+            </div>
+            <p id="camera-help">Drag or use arrows to orbit. Switch to Pan or use Shift + arrows to move sideways. Click to focus, or press Enter to focus the center. Space toggles playback.</p>
+          </details>
         </div>
-        <details class="help" id="camera-info"><summary>Camera controls</summary>
-          <p id="camera-help">Drag or use arrows to orbit. Switch to Pan or use Shift + arrows to move sideways. Click to focus, or press Enter to focus the center. Space toggles playback.</p>
-        </details>
         <output id="point" role="status" class="point" hidden></output>
       </section>
       <aside class="rail">
         <section class="panel" id="practice" aria-labelledby="lesson-title">
-          <label class="stack lesson-picker">Lesson<select id="lesson"></select></label>
-          <h2 id="lesson-title" class="sr"></h2>
+          <div class="stack lesson-picker">
+            <label for="lesson">Lesson</label>
+            <div class="lesson-choice">
+              <h2 id="lesson-title"></h2>
+              <select id="lesson"></select>
+            </div>
+          </div>
           <p id="lesson-task"></p>
-          <div class="compare" aria-label="Matched comparison">
-            <button type="button" id="side-a" aria-pressed="false">A · Reference</button>
-            <button type="button" id="side-b" aria-pressed="true">B · Experiment</button>
+          <div class="compare" id="compare" role="group" aria-label="Matched comparison">
+            <button type="button" id="side-a" aria-label="A · Reference" aria-pressed="false">A · Base</button>
+            <button type="button" id="side-b" aria-label="B · Experiment" aria-pressed="true">B · Edit</button>
             <button type="button" id="split" aria-pressed="false">Split</button>
+            <button type="button" id="changes" aria-pressed="false">Changes</button>
           </div>
           <p class="help" id="compare-caption"></p>
+          <p id="same-settings" class="help" role="status" hidden>A and B match. Change a setting in B to compare.</p>
+          <p class="help" id="diff-note" hidden>Brighter pixels changed more. Black means no change. Differences are amplified 8×.</p>
           <div id="lesson-controls"></div>
           <div id="pose-controls" hidden>
             <div class="toolbar"><button type="button" id="freeze-pose">Freeze frame</button></div>
@@ -106,9 +116,9 @@
           <h2 id="inspect-title">Inspect</h2>
           <select id="buffer" aria-label="View buffer"></select>
           <p class="help" id="split-note" hidden>Left is A, right is B. Pass details and source follow B.</p>
-          <p class="chain" id="chain"></p>
-          <p class="help" id="description"></p>
-          <details id="shader-code"><summary>Pass shader source</summary><label for="shader-stage">Stage</label>
+          <details id="shader-code"><summary>Pass details &amp; source</summary>
+            <p class="chain" id="chain"></p>
+            <p class="help" id="description"></p><label for="shader-stage">Stage</label>
             <select id="shader-stage"><option value="fragment">Fragment</option><option value="vertex">Vertex</option></select>
             <pre id="code" tabindex="0"></pre>
           </details>

@@ -3,12 +3,17 @@ import { pixelStats, samePixels } from "./pixels.mjs";
 
 export async function waterline({ $, page, check, open, reveal, shot, side, stable, view }) {
   await open("refraction");
+  const opening = await shot();
+  assert.equal(await $("rior").inputValue(), "0.935");
+  await side("a");
   const stock = await shot();
   const clock = await $("clock").textContent();
   await $("rior").focus();
-  await $("rior").press("ArrowLeft");
-  assert.equal(await $("rior").inputValue(), "1.045", "The index must respond to the keyboard");
-  for (let i = 1; i < 23; ++i) await $("rior").press("ArrowLeft");
+  await $("rior").press("ArrowRight");
+  assert.equal(await $("rior").inputValue(), "0.94", "The index must respond to the keyboard");
+  for (let i = 1; i < 23; ++i) await $("rior").press("ArrowRight");
+  await samePixels(page, stock, await shot(), "Matching the index reproduces the reference");
+  for (let i = 0; i < 23; ++i) await $("rior").press("ArrowLeft");
   const experiment = await shot();
   await side("a");
   await samePixels(page, stock, await shot(), "A keeps the stock index and scene");
@@ -42,7 +47,8 @@ export async function waterline({ $, page, check, open, reveal, shot, side, stab
   assert.equal(await $("play").textContent(), "Pause", "Rejected compilation must not pause playback");
   await $("play").click();
   await $("reset").click();
-  await samePixels(page, stock, await shot(), "Reset restores the stock render");
+  await samePixels(page, opening, await shot(), "Reset restores the starting experiment");
+  await side("a");
   const missUV = await view("Refraction hit UV");
   const { misses } = await pixelStats(page, missUV);
   await view("Final color");

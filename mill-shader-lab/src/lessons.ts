@@ -29,13 +29,13 @@ export const lessons: readonly Lesson[] = [
   {
     id: "spaces", group: "Geometry and light", title: "Spaces, GLSL and render targets", scene: "Overview",
     task: "Pick a point on the mill or wheel. Trace its object, world, view and screen coordinates. Orbit and pick again. Inspect depth and the code that produced it.",
-    comparison: "A shows final color. Use the buffer choices to follow a fragment from geometry to the screen.",
-    reference: {}, views: ["Final color", "Albedo", "Encoded normals", "Raw depth", "Linear depth", "View position"],
+    comparison: "A shows UV squares. B shows the surface colors. Try Split across an edge.",
+    reference: { texture: 0 }, views: ["Final color", "Albedo", "Encoded normals", "Raw depth", "Linear depth", "View position"],
   },
   {
     id: "material", group: "Geometry and light", title: "Texturing and normal mapping", scene: "Wall and roof",
     task: "Predict what changes the silhouette. Compare a UV checker with the color map. Then pin the color map as A and switch B between flat, sampled and procedural normals. Move the sun in Scene & effects.",
-    comparison: "A starts with flat normals. Pin another reference to isolate the color map or normal source.",
+    comparison: "A uses flat normals. Changes reveals subtle differences in the light.",
     reference: { normals: 0 }, controls: [choose("texture", "Surface color"), choose("normals", "Normal source")],
     views: ["Final color", "Albedo", "Encoded normals"],
   },
@@ -43,14 +43,14 @@ export const lessons: readonly Lesson[] = [
     id: "lighting", group: "Geometry and light", title: "Lighting, shadows and specular", scene: "Wall and roof",
     task: "Find a highlight on the roof. Compare diffuse, Phong and Blinn–Phong; change shininess and move the sun. Look at specular and shadow visibility separately.",
     comparison: "A uses diffuse lighting. Shadows and light position stay matched.",
-    initial: { shadows: 1 }, reference: { lighting: 0 },
+    initial: { shadows: 1, shininess: 8 }, reference: { lighting: 0 },
     controls: [choose("lighting", "Lighting model"), range("shininess", "Shininess", 3, 128, 1), toggle("shadows", "Cast shadows")],
     views: ["Final color", "Specular", "Shadow visibility", "Shadow map"],
   },
   {
     id: "ggx", group: "Geometry and light", title: "GGX microfacet lighting", scene: "Wall and roof",
     task: "Watch the copper-colored swatch. Lower roughness to tighten the highlight, then change metalness and look for the loss of diffuse color.",
-    comparison: "A uses Blinn–Phong on the same swatch. B starts with GGX.",
+    comparison: "A uses Blinn–Phong. B uses GGX. Try Specular in Inspect to isolate the highlight.",
     initial: { swatch: 1, lighting: 3, roughness: 0.36, metalness: 0.45, shininess: 34, shadows: 1 },
     reference: { lighting: 2 },
     controls: [choose("lighting", "Lighting model"), range("roughness", "Roughness", 0.07, 0.95, 0.01, 2), range("metalness", "Metalness", 0, 1, 0.01, 2)],
@@ -59,15 +59,15 @@ export const lessons: readonly Lesson[] = [
   {
     id: "stylized", group: "Geometry and light", title: "Fresnel, rim and cel shading", scene: "Across the pond",
     task: "Toggle Fresnel and lower the viewing angle: reflected light strengthens toward grazing angles. Turn Fresnel off, enable rim, and orbit. For cel bands, switch to Wall and roof and move the sun.",
-    comparison: "A holds one switch at its reference value after you change a control. Pin all three switches off to compare one at a time.",
-    initial: { reflection: 1 }, reference: { fresnel: 0, rim: 0, cel: 0 },
+    comparison: "A holds all three switches off. B starts with Fresnel.",
+    initial: { reflection: 1, fresnel: 1 }, reference: { fresnel: 0, rim: 0, cel: 0 },
     controls: [toggle("fresnel", "Water Fresnel"), toggle("rim", "Artistic rim"), toggle("cel", "Cel bands")],
     views: ["Final color", "Fresnel weight", "Reflection color", "Opaque color"],
   },
   {
     id: "deferred", group: "Geometry and light", title: "Forward and deferred lighting", scene: "Overview",
     task: "Switch the lighting pass. The same light should land on the same surfaces. Inspect the G-buffer, then view the separately composited water.",
-    comparison: "A shades opaque objects during geometry; B reads the G-buffer and shades in a fullscreen pass.",
+    comparison: "A and B should look almost identical. Inspect the pass source to see where lighting runs.",
     initial: { deferred: 1, shadows: 1 }, reference: { deferred: 0 },
     controls: [toggle("deferred", "Use deferred lighting")],
     views: ["Final color", "Forward color", "Deferred color", "Albedo", "Encoded normals", "Raw depth", "Refracted color"],
@@ -75,8 +75,8 @@ export const lessons: readonly Lesson[] = [
   {
     id: "refraction", group: "Water and depth", title: "Screen-space refraction", scene: "Waterline",
     task: "Predict which part of the wheel will shift. Change the index, then switch A/B. The wheel above the surface should stay fixed. Look for a rust-colored miss in Hit UV.",
-    comparison: "Same camera, clock and scene. A starts at index 1.05 with the stock shader.",
-    reference: { rior: 1.05 }, controls: [range("rior", "Relative index", 0.75, 1.34, 0.005, 3)],
+    comparison: "A uses the original index of 1.050. B starts at 0.935.",
+    initial: { rior: 0.935 }, reference: { rior: 1.05 }, controls: [range("rior", "Relative index", 0.75, 1.34, 0.005, 3)],
     views: ["Final color", "Water mask", "Refraction hit UV", "Refracted color", "Opaque color", "Water depth"], action: "edit",
   },
   {
@@ -91,7 +91,7 @@ export const lessons: readonly Lesson[] = [
     id: "foam", group: "Water and depth", title: "Foam and flow maps", scene: "Waterline",
     task: "Widen the contact band by increasing foam depth. Inspect the direction field, then step a frame in Flow UV. The water mesh stays put. Turn off flow in Scene & effects to stop the legacy wheel.",
     comparison: "A uses the legacy 1.5-unit foam depth. Step changes the clock for both sides.",
-    initial: { foam: 1 }, reference: { foamDepth: 1.5 },
+    initial: { foam: 1, foamDepth: 3 }, reference: { foamDepth: 1.5 },
     controls: [range("foamDepth", "Foam depth", 0, 4, 0.1, 1), toggle("foam", "Foam")],
     views: ["Final color", "Foam", "Flow direction", "Flow UV", "Water depth"],
   },
@@ -99,8 +99,8 @@ export const lessons: readonly Lesson[] = [
     id: "fog", group: "Water and depth", title: "Depth fog", scene: "Near to far",
     task: "Watch the distant bank and a near wheel spoke. Switch the ramp to exponential, then vary density and check how the fog amount changes with depth.",
     comparison: "A uses the legacy linear ramp. Both curves use distance from the scene's reference plane.",
-    initial: { fog: 2 }, reference: { fog: 1 },
-    controls: [choose("fog", "Fog curve"), range("fogNear", "Ramp near", -2, 7, 0.25, 2), range("fogFar", "Ramp far", 5, 18, 0.25, 2), range("density", "Density", 0.02, 0.65, 0.01, 2)],
+    initial: { fog: 2 }, reference: { fog: 1, fogNear: 2, fogFar: 9 },
+    controls: [choose("fog", "Fog curve"), range("fogNear", "Fog start", -2, 7, 0.25, 2), range("fogFar", "Ramp far", 5, 18, 0.25, 2), range("density", "Density", 0.02, 0.65, 0.01, 2)],
     views: ["Final color", "Fog amount", "Linear depth"],
   },
   {
@@ -122,16 +122,16 @@ export const lessons: readonly Lesson[] = [
   {
     id: "outline", group: "Water and depth", title: "Outlines", scene: "Wall and roof",
     task: "Find a silhouette and a crease. Compare position edges with depth/normal edges. Raise the threshold until small creases drop out.",
-    comparison: "A uses position differences. B starts with depth and normal differences.",
-    initial: { outline: 2 }, reference: { outline: 1 },
+    comparison: "A uses position edges. B uses depth and normals.",
+    initial: { outline: 2 }, reference: { outline: 1, outlineThreshold: 0.22 },
     controls: [choose("outline", "Edge source"), range("outlineThreshold", "Edge threshold", 0.03, 1.2, 0.01, 2)],
     views: ["Final color", "Outline edges", "View position", "Encoded normals"],
   },
   {
     id: "focus", group: "Water and depth", title: "Depth of field and dilation", scene: "Near to far",
     task: "Pick the near dock, then the far mill. Look at the focus mask. Compare the ordinary blurred source and the dilated blur at a foreground edge.",
-    comparison: "A blurs without dilation. B extends far colors behind foreground edges before blurring.",
-    initial: { dof: 1, dilation: 1 }, reference: { dilation: 0 },
+    comparison: "A keeps the original blur. In B, dilation fills the area behind near edges.",
+    initial: { dof: 1, dilation: 1 }, reference: { dilation: 0, aperture: 1.3 },
     controls: [toggle("dof", "Depth of field"), toggle("dilation", "Dilate far colors"), range("aperture", "Blur sensitivity", 0.2, 3, 0.1, 1)],
     views: ["Final color", "Focus / blur mask", "Blurred source", "Dilated source", "Dilated blur", "Depth of field"], action: "focus",
   },
@@ -139,7 +139,7 @@ export const lessons: readonly Lesson[] = [
     id: "motion", group: "Water and depth", title: "Camera motion blur", scene: "Camera sweep",
     task: "Replay the camera sweep or inspect one sweep frame. Compare A and B there, then use Stopped camera. A stationary camera produces no streak.",
     comparison: "A has blur off. A/B shares the same sampled sweep frame and fixed scene clock.",
-    initial: { motion: 1, motionStrength: 1.4 }, reference: { motion: 0 },
+    initial: { motion: 1, motionStrength: 2.4 }, reference: { motion: 0 },
     controls: [toggle("motion", "Camera blur"), range("motionStrength", "Shutter length", 0, 3, 0.1, 1)],
     views: ["Final color", "Motion direction", "Motion blur"], action: "sweep",
   },
@@ -154,16 +154,16 @@ export const lessons: readonly Lesson[] = [
   {
     id: "bloom", group: "Image and color", title: "Bloom", scene: "Night window",
     task: "Compare the bright window and the dull wall. Inspect the HDR extraction, then the half-resolution blur, add, and tone-mapped result. Switch to the legacy thresholded neighborhood filter.",
-    comparison: "A starts with legacy bloom. B starts with HDR.",
-    initial: { bloom: 2 }, reference: { bloom: 1 },
-    controls: [choose("bloom", "Bloom pipeline"), range("bloomStrength", "Bloom strength", 0, 2, 0.05, 2)],
+    comparison: "A keeps legacy bloom. B starts with HDR. Watch the halo, not the brightest spot.",
+    initial: { bloom: 2 }, reference: { bloom: 1, bloomStrength: 0.7 },
+    controls: [choose("bloom", "Bloom pipeline"), range("bloomStrength", "Bloom strength", 0, 4, 0.05, 2)],
     views: ["Final color", "Bloom extraction", "Bloom blur", "Bloom combined", "Display linear"],
   },
   {
     id: "sampling", group: "Image and color", title: "Posterize, pixelize and sharpen", scene: "Wall and roof",
-    task: "Turn on one effect at a time. Compare brightness bands with RGB channel bands, then inspect square samples and finally the ringing around a roof edge. Compare pixelize with and without the legacy foreground mask.",
+    task: "Change the number of color steps. Then switch off Posterize and try Pixelize or Sharpen on a roof edge.",
     comparison: "A starts with all three effects off. Pin A before trying a second variant.",
-    reference: { poster: 0, pixel: 0, sharpen: 0 },
+    initial: { poster: 1, levels: 4 }, reference: { poster: 0, pixel: 0, sharpen: 0 },
     controls: [toggle("poster", "Posterize"), choose("posterStyle", "Band source"), range("levels", "Color steps", 2, 24, 1), toggle("pixel", "Pixelize"), range("blockSize", "Block size", 2, 34, 1),
       toggle("pixelBackground", "Preserve background"), toggle("sharpen", "Sharpen"), range("sharpness", "Sharpen strength", 0, 2, 0.05, 2)],
     views: ["Final color", "Display linear"],
@@ -171,8 +171,8 @@ export const lessons: readonly Lesson[] = [
   {
     id: "grain", group: "Image and color", title: "Film grain and chromatic aberration", scene: "Night window",
     task: "Freeze and step the grain. Then use picked-focus fringing and move the focus marker. Compare a window edge near the marker with a distant edge.",
-    comparison: "A starts with grain off and fringing from the fixed center. Pin A with matched grain before isolating fringing.",
-    initial: { grain: 1, chromatic: 2 }, reference: { grain: 0, chromatic: 1 },
+    comparison: "A has no grain and uses centered fringing. Pick a focus point to shift the fringe in B.",
+    initial: { grain: 1, chromatic: 2 }, reference: { grain: 0, chromatic: 1, fringe: 0.017 },
     controls: [toggle("grain", "Film grain"), range("grainAmount", "Grain amount", 0, 0.2, 0.005, 3), choose("chromatic", "Fringe origin"), range("fringe", "Fringe strength", 0, 0.08, 0.002, 3)],
     views: ["Final color", "Display linear"], action: "focus",
   },
@@ -189,8 +189,8 @@ export const firstLesson = lessons.find(lesson => lesson.id === "refraction")!;
 const authoredLighting = { ao: 1, shadows: 1, reflection: 1, fresnel: 1, foam: 1, foamDepth: 0.58 };
 export const waterlineLesson = (subject = "the striped gauge"): Lesson => ({
   ...firstLesson,
-  task: `Find ${subject} where it enters the water. Lower the index to 0.935, then switch A/B. Watch the submerged marks and bed shift while the dry parts stay fixed. In Refraction hit UV, rust marks an undistorted sample.`,
-  initial: authoredLighting,
+  task: `Find ${subject} where it enters the water. Drag Split over the submerged part. The dry edge should stay fixed. Try changing the index.`,
+  initial: { ...authoredLighting, ...firstLesson.initial },
 });
 
 const posingLesson: Lesson = {
@@ -221,17 +221,54 @@ export function practiceLessons(subject: string | undefined, hasRigs: boolean, k
     ...lesson,
     task: tasks[lesson.id] ?? lesson.task,
     ...(lesson.id === "spaces" ? { initial: authoredLighting } : {}),
+    ...(lesson.id === "material" ? {
+      reference: { texture: 0 },
+      comparison: "A shows the UV checker. Pin the color map as A to compare normals.",
+    } : {}),
     ...(lesson.id === "smoke" ? { title: "Smoke: sprites and volume" } : {}),
   });
 }
 
-export const effectPanel: readonly Control[] = [
-  choose("texture", "Surface color"), choose("normals", "Normal source"), choose("lighting", "Lighting model"),
-  toggle("shadows", "Shadows"), toggle("fresnel", "Fresnel"), toggle("rim", "Rim"),
-  toggle("cel", "Cel bands"), toggle("deferred", "Deferred"), toggle("ao", "SSAO"),
-  toggle("refraction", "Refraction"), toggle("reflection", "Reflection"), choose("ripples", "Water normal"), toggle("foam", "Foam"),
-  choose("fog", "Fog"), choose("outline", "Outlines"), toggle("dof", "Depth of field"), toggle("dilation", "Dilate far colors"), toggle("motion", "Motion blur"),
-  choose("filter", "Spatial filter"), choose("bloom", "Bloom"), toggle("poster", "Posterize"),
-  toggle("pixel", "Pixelize"), toggle("sharpen", "Sharpen"), toggle("grain", "Grain"),
-  choose("chromatic", "Fringing"), choose("grade", "Grade"), choose("encoding", "Output encoding"), choose("smoke", "Smoke"),
-];
+// Keep controls with no effect on the selected technique out of the lesson.
+export function applies(key: Effect, fx: Readonly<Effects>, moving: boolean) {
+  switch (key) {
+    case "shininess": return fx.lighting === 1 || fx.lighting === 2;
+    case "roughness": case "metalness": return fx.lighting === 3;
+    case "rior": return !!fx.refraction;
+    case "ripples": return !!fx.reflection;
+    case "foamDepth": return !!fx.foam;
+    case "fogNear": return !!fx.fog;
+    case "fogFar": return fx.fog === 1;
+    case "density": return fx.fog === 2;
+    case "aoRadius": return !!fx.ao;
+    case "outlineThreshold": return !!fx.outline;
+    case "aperture": case "dilation": return !!fx.dof;
+    case "motionStrength": return moving && !!fx.motion;
+    case "blurSize": return !!fx.filter;
+    case "bloomStrength": return !!fx.bloom;
+    case "levels": case "posterStyle": return !!fx.poster;
+    case "blockSize": case "pixelBackground": return !!fx.pixel;
+    case "sharpness": return !!fx.sharpen;
+    case "grainAmount": return !!fx.grain;
+    case "fringe": return !!fx.chromatic;
+    default: return true;
+  }
+}
+
+export const effectGroups: Record<string, Control[]> = {
+  "Materials & light": [
+    choose("texture", "Surface color"), choose("normals", "Normal source"), choose("lighting", "Lighting model"),
+    toggle("shadows", "Shadows"), toggle("fresnel", "Fresnel"), toggle("rim", "Rim"),
+    toggle("cel", "Cel bands"), toggle("deferred", "Deferred"), toggle("ao", "SSAO"),
+  ],
+  "Water & depth": [
+    toggle("refraction", "Refraction"), toggle("reflection", "Reflection"), choose("ripples", "Water normal"), toggle("foam", "Foam"),
+    choose("fog", "Fog"), choose("outline", "Outlines"), toggle("dof", "Depth of field"), toggle("dilation", "Dilate far colors"), toggle("motion", "Motion blur"),
+  ],
+  "Image & color": [
+    choose("filter", "Spatial filter"), choose("bloom", "Bloom"), toggle("poster", "Posterize"),
+    toggle("pixel", "Pixelize"), toggle("sharpen", "Sharpen"), toggle("grain", "Grain"),
+    choose("chromatic", "Fringing"), choose("grade", "Grade"), choose("encoding", "Output encoding"), choose("smoke", "Smoke"),
+  ],
+};
+export const effectPanel = Object.values(effectGroups).flat();

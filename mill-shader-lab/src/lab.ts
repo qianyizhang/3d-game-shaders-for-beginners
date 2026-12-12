@@ -2,6 +2,8 @@ import {
   DoubleSide, DynamicDrawUsage, Group, MathUtils, Matrix4, Mesh, OrthographicCamera, PerspectiveCamera, SphereGeometry, Raycaster, Scene,
   Vector2, Vector3, Vector4, type Texture, type RawShaderMaterial,
 } from "three";
+import { kitMotion, swim } from "./animation";
+import changes from "./shaders/changes.frag?raw";
 import { Post } from "./post";
 import { BufferInspection, type BufferName, type ResolvedView } from "./inspection";
 import type { MeshAsset, SceneAssets } from "./assets";
@@ -22,7 +24,7 @@ import aoFilter from "./shaders/ao-filter.frag?raw";
 export const defaultEdit = "1.0";
 
 type Part = { asset: MeshAsset; mesh: Mesh; shader: RawShaderMaterial; shadow: RawShaderMaterial; previousFrame: Float32Array | undefined };
-type RevoluteJoint = { node: Group; axis: Vector3; amplitude: number; phase: number; speed: number; rest: number };
+type RevoluteJoint = { travel?: (seconds: number) => void; node: Group; axis: Vector3; amplitude: number; phase: number; speed: number; rest: number };
 
 export class MillLab {
   readonly state: LabState;
@@ -33,6 +35,10 @@ export class MillLab {
   private readonly waterScene = new Scene();
   private readonly parts: Part[];
   private readonly joints: RevoluteJoint[];
+  private readonly animateKit;
+  private readonly referenceFrame;
+  private readonly experimentFrame;
+  private readonly changesPass;
   private readonly swatch?: Mesh;
   private readonly lightCamera = new OrthographicCamera(-13, 13, 13, -13, 1, 58);
   private readonly shadowTarget;
@@ -126,7 +132,9 @@ export class MillLab {
       const caster = material(vertex, shadow, { colorMap: u(maps.color), cutout: u(asset.cutout) }, { side: shader.side });
       return { asset, mesh, shader, shadow: caster, previousFrame: undefined };
     });
-    this.joints = this.attachRigs(assets.rigs);
+    this.joints = this.attachRigs(assets.rigs, assets.practice?.kit);
+    this.animateKit = kitMotion(assets.practice?.kit, this.parts,
+      this.lightingUniforms.nightAnchor!.value, this.lightingUniforms.nightColor!.value);
     const swatchAnchor = assets.practice?.swatch;
     const base = this.parts.find(part => part.asset.role === (swatchAnchor ? "opaque" : "mill"));
     if (base) {
@@ -161,6 +169,11 @@ export class MillLab {
       refractionHit: u(this.hitTarget.texture), reflectionHit: u(this.reflectionTarget.texture),
       daylight: this.daylight, waterNormal: u(this.waterTarget.textures[0]), waterMasks: u(this.waterTarget.textures[1]),
       aoTexture: u(this.aoSmooth.texture), applyAO: u(false), reflectOn: u(false), fresnel: u(false), foamDepth: u(0),
+    });
+    this.referenceFrame = gpu.target("A display");
+    this.experimentFrame = gpu.target("B display");
+    this.changesPass = gpu.pass(changes, {
+      referenceFrame: u(this.referenceFrame.texture), experimentFrame: u(this.experimentFrame.texture),
     });
     this.displayPass = gpu.pass(display, {
       ...this.depthUniforms, source: u(this.compositeTarget.texture), style: u(0), targetDistance: u(1), encoding: u(0), aberration: u(0), fringe: u(0), focusUV: u(this.focusUV),
@@ -197,6 +210,13 @@ export class MillLab {
     this.refractionB = this.refractionA;
   }
 
+  sameInputs() {
+    const a = this.state.activeEffects("A"), b = this.state.effects;
+    return this.refractionA === this.refractionB &&
+      (Object.keys(a) as (keyof typeof a)[]).every(key => a[key] === b[key]) &&
+      this.joints.every((_, i) => this.state.jointOffset(i, "A") === this.state.jointOffset(i, "B"));
+  }
+
   selectBuffer(value: BufferName) { this.buffer = value; }
 
   private resolveInspection(side = this.state.side, effects = this.state.activeEffects(side)) {
@@ -211,7 +231,7 @@ export class MillLab {
     return { info, shader };
   }
 
-  private attachRigs(rigs: SceneAssets["rigs"]): RevoluteJoint[] {
+  private attachRigs(rigs: SceneAssets["rigs"], kit?: string): RevoluteJoint[] {
     if (!rigs?.length) return [];
     const meshes = new Map<string, Mesh[]>();
     for (const { asset, mesh } of this.parts) {
@@ -243,7 +263,8 @@ export class MillLab {
           }
         }
         joints.set(id, { node, pivot: worldPivot });
-        return { node, axis: new Vector3().fromArray(axis).normalize(), amplitude, phase, speed, rest: Math.sin(phase) };
+        const travel = !ancestor && kit === "glasshouse" ? swim(node) : undefined;
+        return { node, travel, axis: new Vector3().fromArray(axis).normalize(), amplitude, phase, speed, rest: Math.sin(phase) };
       });
     });
   }
@@ -267,21 +288,29 @@ export class MillLab {
       asset.geometry.boundingBox = null;
       part.previousFrame = frame;
     }
-    for (const [index, { node, axis, amplitude, phase, speed, rest }] of this.joints.entries()) {
+    for (const [index, { node, axis, amplitude, phase, speed, rest, travel }] of this.joints.entries()) {
       const animated = (Math.sin((time - 1) * speed + phase) - rest) * amplitude;
       node.quaternion.setFromAxisAngle(axis, animated + MathUtils.degToRad(this.state.jointOffset(index, side)));
+      travel?.(time - 1);
     }
   }
 
-  render(width: number, height: number, split?: number) {
+  render(width: number, height: number, split?: number | "changes") {
+    this.animateKit?.(this.state.propsTime - 1);
     // Both passes read a single clock and camera. Only the final display draw
     // is clipped so screen-space filters can still sample the entire image.
     if (split === undefined) return this.renderSide(width, height, this.state.side);
+    if (split === "changes") {
+      this.renderSide(width, height, "A", "changes");
+      this.renderSide(width, height, "B", "changes");
+      this.gpu.draw(this.changesPass, null);
+      return;
+    }
     this.renderSide(width, height, "A");
     this.renderSide(width, height, "B", split);
   }
 
-  private renderSide(width: number, height: number, side: LabState["side"], split?: number) {
+  private renderSide(width: number, height: number, side: LabState["side"], split?: number | "changes") {
     const { state, camera, gpu } = this;
     const fx = state.activeEffects(side);
     const view = this.resolveInspection(side, fx);
@@ -370,13 +399,14 @@ export class MillLab {
     this.displayPass.uniforms.encoding!.value = fx.encoding;
     this.displayPass.uniforms.aberration!.value = fx.chromatic;
     this.displayPass.uniforms.fringe!.value = fx.fringe;
-    this.show(view, output, split);
+    this.show(view, output, side, split);
   }
 
-  private show(view: ResolvedView, output: Texture, split?: number) {
+  private show(view: ResolvedView, output: Texture, side: LabState["side"], split?: number | "changes") {
     const image = view.image(output);
     this.displayPass.uniforms.source!.value = image.texture;
     this.displayPass.uniforms.style!.value = image.style;
+    if (split === "changes") return this.gpu.draw(this.displayPass, side === "A" ? this.referenceFrame : this.experimentFrame);
     if (split === undefined) return this.gpu.draw(this.displayPass, null);
     const { renderer, width, height } = this.gpu;
     const start = Math.round(split * width);

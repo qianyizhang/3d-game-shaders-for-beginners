@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { labPage, watchErrors, withLab } from "./browser.mjs";
+import { pixelStats, samePixels } from "./pixels.mjs";
+
+await withLab(async ({ base, context }) => {
+  const session = await context({ viewport: { width: 1100, height: 820 }, reducedMotion: "no-preference" });
+  const page = await session.newPage();
+  const clean = watchErrors(page);
+  const { $, ready, check, choose, shot, stable, side, reveal, open } = labPage(page);
+  const step = n => $("step").evaluate((button, n) => {
+    for (let i = 0; i < n; i++) button.click();
+  }, n);
+  for (const kit of ["mill", "weather-station", "ferry-landing", "night-market", "glasshouse", "puppet-yard"]) {
+    const query = kit === "mill" ? "" : "?scene=/mill-assets/scene-gallery/" + kit + "/overview.json";
+    await page.goto(new URL(query, base).href);
+    await ready();
+    await page.waitForFunction(() => !document.querySelector("#clock").textContent.startsWith("Frame 60 "));
+    assert.equal(await $("play").textContent(), "Pause");
+    await $("split").click();
+    assert.equal(await $("play").textContent(), "Play");
+    const paused = await shot();
+    await samePixels(page, paused, await shot(), "Split holds the motion");
+    await $("reset").click();
+    assert.equal(await $("clock").textContent(), "Frame 60 · 1.00 s");
+    await choose("buffer", "Opaque color");
+    const rest = await shot();
+    await step(34);
+    const moving = await shot();
+    const delta = await pixelStats(page, rest, moving);
+    assert.ok(delta.count > 100, kit + " must move independently of water");
+    await reveal("scene-effects");
+    await check("props", false);
+    if (kit === "mill") await check("wheel", false);
+    await step(20);
+    await samePixels(page, moving, await shot(), "Holding props locks the opaque frame");
+    await $("reset").click();
+    await choose("buffer", "Opaque color");
+    await samePixels(page, rest, await shot(), "Reset must remove every offset");
+    console.log(kit, delta.count, "moving opaque pixels");
+  }
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.reload();
+  await ready();
+  assert.equal(await $("play").textContent(), "Play");
+  await $("play").click();
+  await $("browse").click();
+  await page.keyboard.press("Escape");
+  assert.equal(await $("play").textContent(), "Play");
+  await open("refraction");
+  await $("changes").click();
+  const diff = await shot();
+  assert.ok((await pixelStats(page, diff)).colored > 1000);
+  await $("rior").evaluate(input => { input.value = "1.05"; input.dispatchEvent(new Event("input")); });
+  assert.equal((await pixelStats(page, await shot())).max, 0, "Matching A/B produces exactly black");
+  await side("b");
+  await open("fog");
+  assert.equal(await $("fogFar").isVisible(), false);
+  await choose("fog", 1);
+  assert.ok(await $("fogFar").isVisible());
+  assert.equal(await $("density").isVisible(), false);
+  await open("sampling");
+  assert.equal(await $("blockSize").isVisible(), false);
+  await check("pixel", true);
+  assert.ok(await $("blockSize").isVisible());
+  await stable();
+  clean();
+});

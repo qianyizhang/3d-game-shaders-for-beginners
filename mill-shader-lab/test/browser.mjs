@@ -15,7 +15,7 @@ export async function withLab(run) {
       const external = new Set();
       const context = async options => {
         const context = await browser.newContext({
-          viewport: { width: 1612, height: 1150 }, deviceScaleFactor: 1, ...options, serviceWorkers: "block",
+          viewport: { width: 1612, height: 1150 }, deviceScaleFactor: 1, reducedMotion: "reduce", ...options, serviceWorkers: "block",
         });
         context.setDefaultTimeout(15000);
         await context.route("**/*", route => {
@@ -50,7 +50,13 @@ export function watchErrors(page) {
 export function labPage(page) {
   const $ = id => page.locator("#" + id);
   const choose = (id, value) => $(id).selectOption(String(value));
-  const check = (id, value) => $(id).setChecked(value);
+  const check = async (id, value) => {
+    if (id.startsWith("fx-")) {
+      const group = $(id).locator("xpath=ancestor::details[1]");
+      if (!await group.evaluate(details => details.open)) await group.locator("summary").click();
+    }
+    await $(id).setChecked(value);
+  };
   const click = name => page.getByRole("button", { name, exact: true }).click();
   const stable = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const ready = async () => {
@@ -90,7 +96,7 @@ export function labPage(page) {
     }, value);
   };
   const reveal = async id => {
-    if (!await $(id).evaluate(details => details.open)) await $(id).locator("summary").click();
+    if (!await $(id).evaluate(details => details.open)) await $(id).locator(":scope > summary").click();
   };
   const open = async id => {
     // Re-selecting the current value won't fire change in the browser.

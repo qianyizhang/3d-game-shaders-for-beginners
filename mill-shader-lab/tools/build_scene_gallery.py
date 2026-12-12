@@ -4,6 +4,7 @@
 import argparse
 from dataclasses import dataclass
 import json
+import math
 from pathlib import Path
 import re
 import sys
@@ -68,6 +69,26 @@ def load_scene(slug: str, pin: dict, roots: tuple[Path, ...]) -> SceneInput:
             maps = mesh["textures"]
             if set(maps) != {"color", "normal", "specular", "reflection", "refraction"} or any(path not in data for path in maps.values()):
                 raise ValueError(f"{slug}: missing texture binding for {part['slug']}")
+    # Adapt the selected cyclic tracks to the Lab's rest-relative oscillators.
+    # Keep older deliveries with no clips compatible with the same loader.
+    for rig in model["rigs"]:
+        clip = next((c for c in rig.get("clips", []) if c["id"] in {"brisk", "ripple"}), None)
+        if clip is None:
+            continue
+        duration = clip["duration"]
+        if type(duration) not in (int, float) or not 0 < duration <= 60 or not math.isfinite(math.tau / duration):
+            raise ValueError(f"{slug}: invalid motion period")
+        if not isinstance(clip.get("tracks"), dict):
+            raise ValueError(f"{slug}: missing motion tracks")
+        for joint in rig["joints"]:
+            track = clip["tracks"].get(joint["id"])
+            if not isinstance(track, dict) or track.get("bias", 0) != 0:
+                raise ValueError(f"{slug}: expected a zero-centered track for {joint['id']}")
+            amplitude, phase = track.get("amplitude"), track.get("phase")
+            if (type(amplitude) not in (int, float) or not 0 <= amplitude <= 180
+                    or type(phase) not in (int, float) or not math.isfinite(phase * math.tau)):
+                raise ValueError(f"{slug}: invalid motion track for {joint['id']}")
+            joint.update(speed=math.tau / duration, phase=phase * math.tau, amplitude=math.radians(amplitude))
     return SceneInput(slug, release, model)
 
 

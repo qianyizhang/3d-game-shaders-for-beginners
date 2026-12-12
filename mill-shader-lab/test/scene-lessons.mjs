@@ -182,6 +182,7 @@ function lessonChecks(ui) {
       await diff(alloy, await shot(), "GGX metalness changes the surface");
     }],
     ["stylized", "Across the pond", async () => {
+      await check("fresnel", false);
       const constant = await view("Fresnel weight");
       await check("fresnel", true);
       await diff(constant, await shot(), "Fresnel water reflection weight");

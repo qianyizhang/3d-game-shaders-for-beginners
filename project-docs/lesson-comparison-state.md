@@ -28,7 +28,10 @@ The December update stores an optional gallery entry pose with the lesson so
 Reset can reproduce that image. Selecting a new lesson replaces the pose.
 Split uses the same camera and clock for both draws. The renderer reads effects,
 shader and joint offsets for each side without toggling playback or changing the
-selected side. Only B's final display draw is clipped. The inspector describes B.
+selected side. Only B's final display draw is clipped. Changes compares two
+full display outputs after encoding. The inspector describes B in both modes.
+The motion lesson opens on a held sweep sample. Stopping the camera clears
+the motion history and hides shutter length until another sweep sample exists.
 
 ## Verification and delivery
 

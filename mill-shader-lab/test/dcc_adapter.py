@@ -135,9 +135,10 @@ class AdapterTest(unittest.TestCase):
         self.assertIn('invalid delivery pin', failed.stderr)
         self.assertFalse(self.output.exists())
 
-    def test_axes_roles_parts_and_map_bindings_are_preflighted(self):
+    def test_axes_roles_parts_maps_and_motion_are_preflighted(self):
         for field, message in (('axes', 'scene or axes'), ('roles', 'opaque and water'),
-                               ('parts', 'required part'), ('maps', 'texture binding')):
+                               ('parts', 'required part'), ('maps', 'texture binding'),
+                               ('period', 'motion period'), ('amplitude', 'motion track')):
             with self.subTest(field=field):
                 slug = 'glasshouse'
                 folder = self.stage(slug, self.inputs[slug].parent)
@@ -151,6 +152,13 @@ class AdapterTest(unittest.TestCase):
                     model['parts'] = []
                 elif field == 'maps':
                     model['parts'][0]['meshes'][0]['textures']['normal'] = 'maps/missing.png'
+                elif field in ('period', 'amplitude'):
+                    rig = model['rigs'][0]
+                    clip = next(c for c in rig['clips'] if c['id'] == 'brisk')
+                    if field == 'period':
+                        clip['duration'] = 0
+                    else:
+                        clip['tracks'][rig['joints'][0]['id']]['amplitude'] = -1
                 raw = encode(model)
                 (folder / 'files/scene.json').write_bytes(raw)
                 manifest = json.loads(self.releases[slug][0])

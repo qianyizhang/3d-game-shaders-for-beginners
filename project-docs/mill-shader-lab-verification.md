@@ -80,6 +80,18 @@ single renders, inspection and the split endpoints with a live shader edit.
 Gallery captures use a fixed 755 × 567 viewport for the scene. The browser
 harness snaps canvas edges to painted pixels to exclude the surrounding page.
 
+The harness requests reduced motion for stable captures. Run
+`node test/animation.mjs` to check normal playback on entry, prop freeze and
+reset, reduced motion, comparison and hidden controls. Run
+`node test/visibility.mjs` to measure every shared lesson's A/B pair and
+the two ends of each lesson range across all six scenes. It reads the displayed
+WebGL pixels at a fixed window size. The report counts a pixel when any RGB
+channel differs by at least 12 on a 0–255 scale. It also reports the mean
+largest channel difference. Conditional ranges are measured with their parent
+effect on. Forward and deferred lighting intentionally match. The pose lesson
+requires a frozen frame and joint edit, covered separately by the kit tests.
+Pixel coverage alone cannot establish how easy a change is to see.
+
 To regenerate the browser side of the local comparison gallery:
 
 ```sh

@@ -4,7 +4,7 @@ import { GPU } from "./gpu";
 import { MillLab, defaultEdit } from "./lab";
 import { inspectionCatalog, inspectionGroups, type BufferName } from "./inspection";
 import type { Effect } from "./effects";
-import { effectPanel, firstLesson, lessons, practiceLessons, waterlineLesson, type Control, type Lesson } from "./lessons";
+import { applies, effectGroups, firstLesson, lessons, practiceLessons, waterlineLesson, type Control, type Lesson } from "./lessons";
 import { bookmarks, type Bookmark, type CameraPose } from "./state";
 
 function byId<T extends HTMLElement = HTMLElement>(key: string): T {
@@ -40,12 +40,17 @@ async function start() {
   const sceneLesson = availableLessons.find(entry => entry.id === "refraction") ?? firstLesson;
   const menu = lessonMenu(availableLessons, practice);
   const divider = byId<HTMLInputElement>("divider");
-  const splitting = () => !divider.hidden;
-  function setSplit(enabled: boolean) {
+  let comparison: "split" | "changes" | undefined;
+  function setComparison(mode?: typeof comparison) {
+    comparison = mode;
+    const enabled = mode === "split";
+    byId("changes").setAttribute("aria-pressed", String(mode === "changes"));
+    byId("diff-note").hidden = mode !== "changes";
     divider.hidden = !enabled;
     byId("split").setAttribute("aria-pressed", String(enabled));
     byId("split-guide").hidden = !enabled;
-    byId("split-note").hidden = !enabled;
+    byId("split-note").hidden = !mode;
+    byId("split-note").textContent = enabled ? "Left is A, right is B. Pass details follow B." : "Pass details follow B.";
   }
   divider.oninput = () => {
     byId("split-guide").style.left = divider.value + "%";
@@ -68,7 +73,7 @@ async function start() {
     const { info, shader } = lab.inspected();
     byId("chain").textContent = `${info.producer} → ${info.consumer}`;
     byId("description").textContent = info.description;
-    byId("view-label").textContent = `${splitting() ? "A / B" : state.side} · ${info.name}`;
+    byId("view-label").textContent = `${comparison === "changes" ? "Changes ×8" : comparison ? "A / B" : state.side} · ${info.name}`;
     if (byId<HTMLDetailsElement>("shader-code").open) {
       const stage = byId<HTMLSelectElement>("shader-stage").value === "vertex" ? "vertex" : "fragment";
       byId("code").textContent = "#version 300 es\n" + shader[stage];
@@ -76,8 +81,9 @@ async function start() {
   };
   const syncSide = () => {
     const side = state.side;
-    byId("side-a").setAttribute("aria-pressed", String(!splitting() && side === "A"));
-    byId("side-b").setAttribute("aria-pressed", String(!splitting() && side === "B"));
+    byId("same-settings").hidden = !comparison || !lab.sameInputs();
+    byId("side-a").setAttribute("aria-pressed", String(!comparison && side === "A"));
+    byId("side-b").setAttribute("aria-pressed", String(!comparison && side === "B"));
     refreshInspection();
     paint();
   };
@@ -110,6 +116,7 @@ async function start() {
     byId("sun-value").textContent = `${state.sun}°`;
     labelPlayback();
     labelClock();
+    syncEffects();
     paint();
   }
   function inspect(value: BufferName) {
@@ -153,7 +160,8 @@ async function start() {
     const edit = (value: number) => {
       if (!state.editEffect(key, value).applied) { refresh(); return; }
       labelPlayback();
-      for (const sync of syncers.get(key) ?? []) sync();
+      syncEffects();
+      byId("pin-a").hidden = !state.availability().pinReference;
       syncSide();
     };
     if ("choices" in def) {
@@ -187,14 +195,28 @@ async function start() {
       label.append(el, def.label);
       refresh = () => { el.checked = !!state.effects[key]; };
     }
+    const updateValue = refresh;
+    refresh = () => {
+      updateValue();
+      label.hidden = prefix ? !!lesson.controls?.some(control => control.key === key)
+        : !applies(key, state.effects, state.sweepFrame !== null);
+    };
     const set = syncers.get(key) ?? new Set();
     set.add(refresh);
     syncers.set(key, set);
     refresh();
     return { label, detach: () => set.delete(refresh) };
   }
-  for (const def of effectPanel) if (!waterlineOnly || def.key === "refraction") {
-    byId("effect-list").append(controlRow(def, "fx-").label);
+  for (const [title, controls] of Object.entries(effectGroups)) {
+    const group = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = title;
+    const grid = document.createElement("div");
+    group.append(summary, grid);
+    for (const def of controls) if (!waterlineOnly || def.key === "refraction") {
+      grid.append(controlRow(def, "fx-").label);
+    }
+    if (grid.childElementCount) byId("effect-list").append(group);
   }
   const lessonSelect = byId<HTMLSelectElement>("lesson");
   const lessonGroups = new Map<string, HTMLOptGroupElement>();
@@ -249,19 +271,21 @@ async function start() {
   }
   function updatePoseControls(message?: string) {
     const posing = lesson.action === "pose";
-    const comparison = state.snapshot();
-    const frozen = comparison.jointPose !== undefined;
-    const available = comparison.availability;
+    const frozen = state.frozen;
+    const available = state.availability();
     byId("pose-controls").hidden = !posing;
     byId("pose-edit").hidden = !frozen;
     byId("freeze-pose").textContent = frozen ? "Unfreeze frame" : "Freeze frame";
     byId("pose-status").textContent = message ?? (frozen ?
-      `Frame ${comparison.frame} frozen. Unfreezing clears the pose edits.` : "Freeze the frame to edit joints.");
+      `Frame ${state.frame} frozen. Unfreezing clears the pose edits.` : "Freeze the frame to edit joints.");
     for (const key of ["play", "step"]) byId<HTMLButtonElement>(key).disabled = !available.playback;
     byId<HTMLButtonElement>("overview").disabled = !available.bookmark;
     bookmark.disabled = !available.bookmark;
     const pin = byId<HTMLButtonElement>("pin-a");
     pin.disabled = !available.pinReference;
+    pin.hidden = !posing || !frozen;
+    byId("compare").hidden = byId("compare-caption").hidden = posing && !frozen;
+    if (posing && !frozen) setComparison();
     pin.textContent = posing ? "Save B as A" : "Pin controls as A";
     updateJoint();
     labelPlayback();
@@ -285,7 +309,7 @@ async function start() {
   }
   function presentLesson(next: Lesson) {
     lesson = next;
-    setSplit(false);
+    setComparison();
     divider.value = "50";
     byId("split-guide").style.left = "50%";
     const widest = Math.max(...joints.map(joint => joint.poseLimit));
@@ -320,10 +344,9 @@ async function start() {
       actions.append(action("Replay sweep", () => {
         state.replaySweep(performance.now()); labelPlayback(); paint();
       }), action("Hold sweep frame", () => {
-        state.holdSweep(); paint();
-      }), action("Stopped camera", () => { state.stopSweep(); paint(); }));
+        state.holdSweep(); syncEffects(); paint();
+      }), action("Stopped camera", () => { state.stopSweep(); syncEffects(); paint(); }));
     }
-    syncEffects();
     syncBookmark();
     updatePoseControls();
     inspect("Final color");
@@ -336,13 +359,14 @@ async function start() {
       syncSide();
       return;
     }
-    byId("compare-caption").textContent = "A holds these lesson controls at the pinned values. Both sides share the camera, clock and other effects.";
+    byId("compare-caption").textContent = "A saved. Change a control in B to see the difference.";
+    byId("pin-a").hidden = true;
     labelPlayback(); syncSide();
   });
   button("legacy", () => {
     if (!state.useLegacy().applied) return;
-    setSplit(false);
-    syncEffects(); syncBookmark(); syncSide(); inspect("Final color");
+    setComparison();
+    syncBookmark(); syncSide(); inspect("Final color");
   });
   const sound = byId<HTMLInputElement>("sound");
   sound.onchange = () => {
@@ -365,24 +389,26 @@ async function start() {
     for (const key of ["wheel", "legacy-link", "sound"]) byId(key).closest("label")!.hidden = true;
     const props = byId("props");
     const label = props.closest("label")!;
-    label.hidden = assets.rigs.length === 0;
+    label.hidden = !practice;
     if (assets.rigs.length) label.replaceChildren(props, " Animate creatures");
     byId("legacy").hidden = true;
   }
   if (waterlineOnly) {
     bookmark.closest("label")!.hidden = true;
-    lessonSelect.closest("label")!.hidden = true;
+    lessonSelect.hidden = true;
+    document.querySelector<HTMLLabelElement>('label[for="lesson"]')!.hidden = true;
     byId("overview").textContent = "Restore Waterline";
   }
-  function compare(side: "A" | "B", split = false) {
+  function compare(side: "A" | "B", mode?: typeof comparison) {
     state.selectSide(side);
-    setSplit(split);
+    setComparison(mode);
     labelPlayback();
     syncSide();
   }
   button("side-a", () => compare("A"));
   button("side-b", () => compare("B"));
-  button("split", () => compare("B", !splitting()));
+  button("split", () => compare("B", comparison === "split" ? undefined : "split"));
+  button("changes", () => compare("B", comparison === "changes" ? undefined : "changes"));
   button("apply", () => {
     if (!state.availability().shaderEdit) return;
     try {
@@ -494,6 +520,16 @@ async function start() {
   const initial = availableLessons.find(entry => entry.id === menu.entry) ?? sceneLesson;
   openLesson(requested ?? initial, !requested && practice ? assets.waterline : undefined);
   workbench.hidden = false;
+  // Scenic arrivals move. Explicit lesson links and resets are repeatable.
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  function pause() {
+    if (state.playing) play();
+  }
+  reduced.onchange = () => { if (reduced.matches) pause(); };
+  document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); });
+  byId("browse").addEventListener("click", pause);
+  if (!requested && !reduced.matches && !document.hidden && (!assets.waterline || practice?.start === "Overview" ||
+      practice?.start === "Night window")) play();
   new ResizeObserver(paint).observe(canvas);
   canvas.addEventListener("webglcontextlost", () => {
     lost = true;
@@ -504,14 +540,16 @@ async function start() {
   function frame(now: number) {
     if (lost) return;
     try {
+      const moving = state.sweepFrame !== null;
       const advanced = state.advance(now, (now - last) / 1000);
       if (advanced.applied && advanced.changed) {
         labelClock();
+        if (moving !== (state.sweepFrame !== null)) syncEffects();
         dirty = true;
       }
       if (dirty) {
         dirty = false;
-        lab.render(canvas.clientWidth, canvas.clientHeight, splitting() ? divider.valueAsNumber / 100 : undefined);
+        lab.render(canvas.clientWidth, canvas.clientHeight, comparison === "split" ? divider.valueAsNumber / 100 : comparison);
       }
     } catch (error) {
       showFailure(error);

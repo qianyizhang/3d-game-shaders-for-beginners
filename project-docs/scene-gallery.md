@@ -48,13 +48,22 @@ returns to the opening camera, sun and frame of the current exercise, including
 an exact gallery shot until another lesson is selected. Links preserve the scene
 and lesson selection only.
 
+The mill and the kits' overview and night entries start playing unless the
+browser requests reduced motion. Explicit lesson links, Waterline entries and
+Reset stay paused. Opening Scenes, hiding the tab or selecting a comparison
+holds the animation. Play resumes it. Camera contains pan, orbit and zoom.
+
 Choose **Split** to drag the boundary between A on the left and B on the right.
 With the handle focused, arrow keys move it and Home or End reveals one side.
+The divider reveals more of either image. The lesson sliders change the effect.
+**Changes** shows the largest absolute RGB channel difference at each pixel,
+multiplied by eight and capped at white. Black means identical display values.
+Forward and deferred lighting should match closely. Other comparisons can be
+local to the highlight, water or contact edge.
 **Inspect** lists the lesson’s buffers first. The pass explanation and shader
-source follow B during Split. A and B remain available individually.
+source follow B during Split and Changes. A and B remain available individually.
 
-In Waterline, lower **Relative index**
-to **0.935**, and switch **A · Reference** and **B · Experiment**. The patterned
+Waterline opens with **A · Base** at 1.050 and **B · Edit** at 0.935. The patterned
 bed and submerged part shift while the dry part holds. In the glasshouse and
 puppet yard, **Play** and **Step frame** move the creature joints. Use
 **Scene & effects → Animate creatures** to hold the current pose independently
@@ -92,10 +101,14 @@ positive falloff, and linear RGB intensity. Creature rigs attach opaque parts
 to named, parented hinge joints. Joint pivots use the authored rest pose and
 both water and opaque passes see the same animated geometry.
 
-The December Lab lock adopts the reviewed glasshouse, ferry and puppet yard
-deliveries. The Lab still drives its own joint animation. The gallery’s nine
-motion clips stay in the DCC viewer. For Night Market the adapter narrows the
-light pools and reduces their intensity so the shutter remains legible in Bloom.
+The Lab adapter converts the two Brisk swim tracks and Ribbon dance from
+degrees and cycles into the Lab's rest-relative joint motion. The DCC gallery
+retains all nine clip choices. The [Lab animation code](../mill-shader-lab/src/animation.ts)
+steers the koi on opposite curves, turns the station instruments, moves the
+ferry as one assembly and swings the work lamp with its light pool. The market
+sign pulses slowly. These motions use the prop clock, with zero offsets at
+frame 60. For Night Market the adapter also narrows the light pools and reduces
+their intensity so the shutter remains legible in Bloom.
 
 The smoke lesson uses a flue or vessel as appropriate to the kit. Both smoke
 modes share an emitter and clock. The gallery demonstrates rigid hinges for
