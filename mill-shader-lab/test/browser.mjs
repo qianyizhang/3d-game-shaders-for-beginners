@@ -61,12 +61,16 @@ export function labPage(page) {
   const shot = async ({ path, size } = {}) => {
     await page.evaluate(() => scrollTo(0, 0));
     await ready();
-    const style = ".viewport { border-radius: 0 !important; } .viewport-tag, #focus-marker { visibility: hidden !important; }";
-    if (!size) return $("scene").screenshot({ path, style });
+    const style = ".viewport { border-radius: 0 !important; } .viewport-tag, #focus-marker, #split-guide, #divider { visibility: hidden !important; }";
     const bounds = await $("scene").boundingBox();
     assert.ok(bounds);
-    assert.deepEqual(await $("scene").evaluate(canvas => [canvas.width, canvas.height]), size);
-    const [width, height] = size;
+    if (size) assert.deepEqual(await $("scene").evaluate(canvas => [canvas.width, canvas.height]), size);
+    // Locator screenshots round outwards, admitting page pixels at fractional
+    // grid edges. Snap both edges to the browser's painted canvas bounds.
+    const [width, height] = size ?? [
+      Math.round(bounds.x + bounds.width) - Math.round(bounds.x),
+      Math.round(bounds.y + bounds.height) - Math.round(bounds.y),
+    ];
     return page.screenshot({
       clip: { x: Math.round(bounds.x), y: Math.round(bounds.y), width, height }, path, style,
     });

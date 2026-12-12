@@ -44,6 +44,9 @@ await withLab(async ({ base, context }) => {
   });
   const open = async (entry, file, title = entry.title) => {
     await page.goto(new URL(`?scene=/mill-assets/scene-gallery/${entry.slug}/${file}.json`, base).href);
+    // Keep the gallery's original capture dimensions independent of the UI.
+    // Integer CSS and GPU sizes avoid filtering across the hit/miss boundary.
+    await page.addStyleTag({ content: ".workbench { grid-template-columns: 755px 1fr; } .viewport { height: 567px; }" });
     await ui.ready();
     assert.ok((await ui.$("status").textContent()).startsWith(title + " · WebGL 2"));
     assert.equal(await ui.$("clock").textContent(), frame);
@@ -57,7 +60,9 @@ await withLab(async ({ base, context }) => {
     const water = baseManifest.meshes.filter(mesh => mesh.role === "water");
     for (const shot of entry.shots) {
       await open(entry, shot.slug);
-      assert.ok((await ui.$("lesson-task").textContent()).includes(entry.subject));
+      const manifest = await read(entry.slug + "/" + shot.slug + ".json");
+      assert.equal(await ui.$("bookmark").inputValue(), manifest.practice.start);
+      if (shot === waterline) assert.ok((await ui.$("lesson-task").textContent()).includes(entry.subject));
       if (shot !== waterline) await save(entry.slug + "-" + shot.slug);
       if (shot === waterline) {
         assert.equal(await ui.$("rior").inputValue(), reference);

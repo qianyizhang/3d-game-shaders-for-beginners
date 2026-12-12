@@ -41,7 +41,9 @@ parity claim.
   starts paused, reuses GPU buffers, supports scrubbing and isolated joint tests,
   and stops on navigation, background/offscreen state or graphics loss.
 - **Selected:** `glasshouse-f130110d7d563326` and
-  `puppet-yard-fcb13f71f2b55152`. Geometry/map bytes and Lab pins are unchanged.
+  `puppet-yard-fcb13f71f2b55152`. Geometry/map bytes and Lab pins were unchanged
+  at this review. The [December Lab update](scene-gallery.md) later adopted
+  both deliveries while keeping Lab playback independent.
 - **Verified:** Authored motion math/limits/loop tests, instance remapping,
   offline gallery and nine-clip browser journeys, clean recovery, video playback
   and sampled visual review. See the bundle record for exact checks and limits.

@@ -84,13 +84,18 @@ def prepare(scene: SceneInput, staging: dict, root: Path) -> dict:
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
     write_resources(target)
+    lights = model["lights"]
+    if slug == "night-market":
+        # Narrow the sign and work lamp pools. Keep both above the HDR threshold.
+        lights = [dict(light, falloff=light["falloff"] * 1.85,
+                       color=[channel * .78 for channel in light["color"]]) for light in lights]
     shots = staging["shots"]
     for shot in shots:
         (target / f"{shot['slug']}.json").write_bytes(encode(dict(
             version=1, axes="x,z,-y", scene=model["title"], geometry=geo, meshes=model["meshes"],
             waterline={**{key: shot[key] for key in ("target", "offset", "fov", "near", "far", "sun")}, "subject": staging["subject"]},
             practice=practice(slug, shots, shot),
-            nightLights=model["lights"], rigs=model["rigs"],
+            nightLights=lights, rigs=model["rigs"],
             resources=dict(flow="maps/practice-flow.png", foam=contact, smoke="maps/practice-smoke.png",
                            grain="maps/black.png", neutralLut="maps/practice-neutral-lut.png",
                            dayLut="maps/practice-day-lut.png", nightLut="maps/practice-night-lut.png"),
@@ -119,6 +124,8 @@ def main() -> None:
     entries = [prepare(scene, settings, args.output) for scene, settings in inputs]
     if not args.scene:
         (args.output / "catalog.json").write_bytes(encode(entries))
+        choices = [dict(slug=e["slug"], title=e["title"]) for e in entries]
+        (args.output / "scenes.json").write_bytes(encode(choices))
     for scene, _ in inputs:
         print(f"Delivery {scene.release.manifest['id']}: {scene.release.folder}")
     print(f"Prepared {len(entries)} pinned scene(s) at {args.output}")

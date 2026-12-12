@@ -1,3 +1,4 @@
+import { bindPicker, lessonMenu } from "./scenes";
 import { loadAssets } from "./assets";
 import { GPU } from "./gpu";
 import { MillLab, defaultEdit } from "./lab";
@@ -20,8 +21,11 @@ const showFailure = (error: unknown) => {
   byId("failure").textContent = error instanceof Error ? error.message : String(error);
   workbench.hidden = true;
   failure.hidden = false;
+  failure.before(status);
 };
 byId("retry").onclick = () => location.reload();
+
+bindPicker(byId("browse"), byId("scenes"), byId("scene-list"));
 
 async function start() {
   const params = new URLSearchParams(location.search);
@@ -31,9 +35,22 @@ async function start() {
   const { state } = lab;
   const practice = assets.practice;
   const waterlineOnly = !!assets.waterline && !practice;
-  const availableLessons = practice ? practiceLessons(assets.waterline?.subject, assets.rigs.length > 0) :
+  const availableLessons = practice ? practiceLessons(assets.waterline?.subject, assets.rigs.length > 0, practice.kit) :
     waterlineOnly ? [waterlineLesson(assets.waterline?.subject)] : lessons;
   const sceneLesson = availableLessons.find(entry => entry.id === "refraction") ?? firstLesson;
+  const menu = lessonMenu(availableLessons, practice);
+  const divider = byId<HTMLInputElement>("divider");
+  const splitting = () => !divider.hidden;
+  function setSplit(enabled: boolean) {
+    divider.hidden = !enabled;
+    byId("split").setAttribute("aria-pressed", String(enabled));
+    byId("split-guide").hidden = !enabled;
+    byId("split-note").hidden = !enabled;
+  }
+  divider.oninput = () => {
+    byId("split-guide").style.left = divider.value + "%";
+    paint();
+  };
   let dirty = true;
   let lost = false;
   let lesson: Lesson = sceneLesson;
@@ -51,7 +68,7 @@ async function start() {
     const { info, shader } = lab.inspected();
     byId("chain").textContent = `${info.producer} → ${info.consumer}`;
     byId("description").textContent = info.description;
-    byId("view-label").textContent = `${state.side} · ${info.name}`;
+    byId("view-label").textContent = `${splitting() ? "A / B" : state.side} · ${info.name}`;
     if (byId<HTMLDetailsElement>("shader-code").open) {
       const stage = byId<HTMLSelectElement>("shader-stage").value === "vertex" ? "vertex" : "fragment";
       byId("code").textContent = "#version 300 es\n" + shader[stage];
@@ -59,8 +76,8 @@ async function start() {
   };
   const syncSide = () => {
     const side = state.side;
-    byId("side-a").setAttribute("aria-pressed", String(side === "A"));
-    byId("side-b").setAttribute("aria-pressed", String(side === "B"));
+    byId("side-a").setAttribute("aria-pressed", String(!splitting() && side === "A"));
+    byId("side-b").setAttribute("aria-pressed", String(!splitting() && side === "B"));
     refreshInspection();
     paint();
   };
@@ -81,13 +98,12 @@ async function start() {
     paint();
   };
   const bookmark = select("bookmark", waterlineOnly ? ["Waterline"] : Object.keys(bookmarks) as Bookmark[], open);
-  function open(name: Bookmark, entryPose?: CameraPose) {
-    if (!state.openBookmark(name, entryPose).applied) return;
+  function open(name: Bookmark) {
+    if (!state.openBookmark(name).applied) return;
     syncBookmark();
   }
   function syncBookmark() {
     bookmark.value = state.bookmark;
-    byId("stage-title").textContent = state.bookmark;
     marker.hidden = true;
     point.hidden = true;
     sun.value = String(state.sun);
@@ -104,13 +120,17 @@ async function start() {
   }
   const buffer = byId<HTMLSelectElement>("buffer");
   const names = waterlineOnly ? sceneLesson.views : inspectionCatalog.map(view => view.name);
-  for (const title of inspectionGroups) {
-    const group = document.createElement("optgroup");
-    group.label = title;
-    for (const name of names) if (inspectionCatalog.find(view => view.name === name)!.group === title) {
-      group.append(new Option(name, name));
+  function groupBuffers(next: Lesson) {
+    buffer.replaceChildren();
+    for (const title of ["For this lesson", ...inspectionGroups]) {
+      const group = document.createElement("optgroup");
+      group.label = title;
+      const options = title === "For this lesson" ? next.views : inspectionCatalog
+        .filter(view => view.group === title && names.includes(view.name) && !next.views.includes(view.name))
+        .map(view => view.name);
+      for (const name of options) group.append(new Option(name, name));
+      if (group.children.length) buffer.add(group);
     }
-    if (group.children.length) buffer.add(group);
   }
   buffer.onchange = () => { const name = names.find(value => value === buffer.value); if (name) inspect(name); };
   byId<HTMLDetailsElement>("shader-code").ontoggle = refreshInspection;
@@ -178,17 +198,21 @@ async function start() {
   }
   const lessonSelect = byId<HTMLSelectElement>("lesson");
   const lessonGroups = new Map<string, HTMLOptGroupElement>();
-  for (const entry of availableLessons) {
-    let group = lessonGroups.get(entry.group);
+  for (const entry of menu.ordered) {
+    let group = lessonGroups.get(menu.group(entry));
     if (!group) {
-      group = document.createElement("optgroup"); group.label = entry.group; lessonSelect.add(group);
-      lessonGroups.set(entry.group, group);
+      group = document.createElement("optgroup"); group.label = menu.group(entry); lessonSelect.add(group);
+      lessonGroups.set(menu.group(entry), group);
     }
     group.append(new Option(entry.title, entry.id));
   }
   lessonSelect.onchange = () => {
     const selected = availableLessons.find(entry => entry.id === lessonSelect.value);
-    if (selected) openLesson(selected);
+    if (!selected) return;
+    openLesson(selected);
+    const url = new URL(location.href);
+    url.searchParams.set("lesson", selected.id);
+    history.replaceState(null, "", url);
   };
   let detachControls: (() => void)[] = [];
   function action(label: string, callback: () => void) {
@@ -255,18 +279,22 @@ async function start() {
     updatePoseControls();
     syncSide();
   });
-  function openLesson(next: Lesson) {
-    state.enterLesson(next);
+  function openLesson(next: Lesson, entryPose?: CameraPose) {
+    state.enterLesson({ ...next, entryPose });
     presentLesson(next);
   }
   function presentLesson(next: Lesson) {
     lesson = next;
+    setSplit(false);
+    divider.value = "50";
+    byId("split-guide").style.left = "50%";
     const widest = Math.max(...joints.map(joint => joint.poseLimit));
     jointSelect.selectedIndex = joints.findIndex(joint => joint.poseLimit === widest);
     lessonSelect.value = next.id;
     byId("lesson-title").textContent = next.title;
     byId("lesson-task").textContent = next.task;
-    byId("compare-caption").textContent = next.comparison;
+    byId("compare-caption").textContent = next.id === "bloom" && !gpu.hdr ?
+      "HDR is unavailable. Switch B off to compare it with legacy bloom." : next.comparison;
     lab.resetEdit();
     bend.value = defaultEdit;
     compile.textContent = "";
@@ -275,7 +303,7 @@ async function start() {
     const rows = (next.controls ?? []).map(def => controlRow(def, ""));
     detachControls = rows.map(row => row.detach);
     byId("lesson-controls").replaceChildren(...rows.map(row => row.label));
-    byId("lesson-views").replaceChildren(...next.views.map(view => action(view, () => inspect(view))));
+    groupBuffers(next);
     const actions = byId("lesson-actions");
     actions.replaceChildren();
     if (next.action === "focus" && (!practice || next.id === "focus")) {
@@ -313,6 +341,7 @@ async function start() {
   });
   button("legacy", () => {
     if (!state.useLegacy().applied) return;
+    setSplit(false);
     syncEffects(); syncBookmark(); syncSide(); inspect("Final color");
   });
   const sound = byId<HTMLInputElement>("sound");
@@ -345,8 +374,15 @@ async function start() {
     lessonSelect.closest("label")!.hidden = true;
     byId("overview").textContent = "Restore Waterline";
   }
-  button("side-a", () => { state.selectSide("A"); labelPlayback(); syncSide(); });
-  button("side-b", () => { state.selectSide("B"); labelPlayback(); syncSide(); });
+  function compare(side: "A" | "B", split = false) {
+    state.selectSide(side);
+    setSplit(split);
+    labelPlayback();
+    syncSide();
+  }
+  button("side-a", () => compare("A"));
+  button("side-b", () => compare("B"));
+  button("split", () => compare("B", !splitting()));
   button("apply", () => {
     if (!state.availability().shaderEdit) return;
     try {
@@ -371,7 +407,7 @@ async function start() {
   let panMode = false;
   button("drag-mode", () => {
     panMode = !panMode;
-    byId("drag-mode").textContent = panMode ? "Drag: Pan" : "Drag: Orbit";
+    byId("drag-mode").textContent = panMode ? "Pan" : "Orbit";
   });
   const move = (dx: number, dy: number, pan: boolean) => {
     if (pan) {
@@ -453,8 +489,10 @@ async function start() {
 
   status.textContent = `${lab.name} · WebGL 2 · ${gpu.hdr ? "Float targets available" : "SDR targets"}`;
   const requested = availableLessons.find(entry => entry.id === params.get("lesson"));
-  openLesson(requested ?? lesson);
-  if (!requested && practice) open(practice.start, assets.waterline);
+  byId("scene-name").textContent = lab.name;
+  byId("camera-info").append(status);
+  const initial = availableLessons.find(entry => entry.id === menu.entry) ?? sceneLesson;
+  openLesson(requested ?? initial, !requested && practice ? assets.waterline : undefined);
   workbench.hidden = false;
   new ResizeObserver(paint).observe(canvas);
   canvas.addEventListener("webglcontextlost", () => {
@@ -473,7 +511,7 @@ async function start() {
       }
       if (dirty) {
         dirty = false;
-        lab.render(canvas.clientWidth, canvas.clientHeight);
+        lab.render(canvas.clientWidth, canvas.clientHeight, splitting() ? divider.valueAsNumber / 100 : undefined);
       }
     } catch (error) {
       showFailure(error);

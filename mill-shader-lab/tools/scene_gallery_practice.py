@@ -104,6 +104,6 @@ def practice(slug: str, shots: list[dict], shot: dict) -> dict:
     if shot["slug"] == "overview" and shot["sun"] < 180:
         start = "Night window"
     # The manifest's entry camera stays separate from its lesson bookmarks.
-    return dict(bookmarks=poses, start=start, swatch=dict(center=s.swatch, radius=s.swatch_radius),
+    return dict(kit=slug, bookmarks=poses, start=start, swatch=dict(center=s.swatch, radius=s.swatch_radius),
                 smoke=dict(origin=s.smoke, scale=s.smoke_scale), focus=dict(near=s.near, far=s.far),
                 reflectionAim=s.aim_down)

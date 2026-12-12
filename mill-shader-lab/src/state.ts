@@ -12,6 +12,7 @@ type ReadonlyCameraPose = Readonly<Omit<CameraPose, "target" | "offset"> & {
 }>;
 export type Point3 = [number, number, number];
 export interface PracticeProfile {
+  kit?: string;
   bookmarks: Record<Bookmark, CameraPose>;
   start: Bookmark;
   swatch: { center: Point3; radius: number };
@@ -29,7 +30,7 @@ export type ActionResult = { applied: true } | {
   applied: false;
   reason: "frozen" | "not-frozen" | "unavailable" | "invalid-value";
 };
-type LessonSetup = Pick<Lesson, "id" | "scene" | "initial" | "reference" | "controls" | "action">;
+type LessonSetup = { entryPose?: CameraPose } & Pick<Lesson, "id" | "scene" | "initial" | "reference" | "controls" | "action">;
 type Side = "A" | "B";
 type Animation = "flow" | "wheel" | "props" | "legacyLink";
 type JointPose = { reference: number[]; experiment: number[] };
@@ -155,15 +156,15 @@ export class LabState {
     data.baseline = Object.freeze({ ...lesson.reference });
     data.flow = data.wheel = data.props = data.legacyLink = true;
     data.side = "B";
-    this.restoreBookmark(lesson.scene);
+    this.restoreBookmark(lesson.scene, lesson.entryPose);
   }
   resetLesson(): ActionResult {
     if (!this.#lesson) return rejected("unavailable");
     this.enterLesson(this.#lesson);
     return applied;
   }
-  activeEffects(): Readonly<Effects> {
-    return this.side === "A" ? Object.freeze({ ...this.effects, ...this.#data.baseline }) : this.effects;
+  activeEffects(side = this.side): Readonly<Effects> {
+    return side === "A" ? Object.freeze({ ...this.effects, ...this.#data.baseline }) : this.effects;
   }
   editEffect(key: Effect, value: number): ActionResult {
     const control = this.#lesson?.controls?.find(control => control.key === key) ?? effectPanel.find(control => control.key === key);
@@ -230,8 +231,8 @@ export class LabState {
   experimentOffset(index: number): number {
     return this.#data.jointPose?.experiment[index] ?? 0;
   }
-  jointOffset(index: number): number {
-    const offsets = this.side === "A" ? this.#data.jointPose?.reference : this.#data.jointPose?.experiment;
+  jointOffset(index: number, side = this.side): number {
+    const offsets = side === "A" ? this.#data.jointPose?.reference : this.#data.jointPose?.experiment;
     return offsets?.[index] ?? 0;
   }
   useLegacy(): ActionResult {

@@ -68,7 +68,7 @@ await withLab(async ({ base, context }) => {
     const b = await take(name, "b");
     assert.ok((await pixelStats(page, a, b, { threshold: 0 })).count > 0, `${name}: the comparison must change the framebuffer`);
     if (row.buffer && !row.view) { await choose("buffer", row.buffer); await take(name, "buffer"); }
-    console.log(`${name}: ${await $("stage-title").textContent()}, ${await $("clock").textContent()}`);
+    console.log(`${name}: ${await $("bookmark").inputValue()}, ${await $("clock").textContent()}`);
   }
   assertClean();
 });

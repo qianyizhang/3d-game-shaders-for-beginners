@@ -139,7 +139,7 @@ await withLab(async ({ base, context }) => {
   const fog = await view("Fog amount");
   assert.ok((await pixels(fog)).max > 60);
   await pair("smoke");
-  assert.equal(await $("stage-title").textContent(), "Chimney");
+  assert.equal(await $("bookmark").inputValue(), "Chimney");
   const volumeMask = await view("Smoke mask");
   await side("a");
   const spriteMask = await shot();
@@ -260,11 +260,11 @@ await withLab(async ({ base, context }) => {
   const dragged = await touchUI.shot();
   assert.ok((await pixelStats(narrow, original, dragged)).count > 1000, "Touch drag must move the scene");
   await narrow.locator("#overview").tap();
-  assert.equal(await narrow.locator("#stage-title").textContent(), "Overview");
+  assert.equal(await narrow.locator("#bookmark").inputValue(), "Overview");
   await narrow.locator("#side-a").tap();
   assert.equal(await narrow.locator("#side-a").getAttribute("aria-pressed"), "true");
   await narrow.locator("#reset").tap();
-  assert.equal(await narrow.locator("#stage-title").textContent(), "Waterline");
+  assert.equal(await narrow.locator("#bookmark").inputValue(), "Waterline");
   assertTouchClean();
   console.log("All 20 live lessons, audio, capability and asset recovery, keyboard and 360 px touch passed");
 });

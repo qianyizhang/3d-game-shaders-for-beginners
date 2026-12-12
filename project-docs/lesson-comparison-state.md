@@ -24,6 +24,12 @@ preconditions itself. Invalid numerical inputs are rejected, not clamped.
 Comparison snapshots cannot mutate the module; renderer reads do not require a
 whole-state copy each frame. Camera orbit and target remain mutable for gestures.
 
+The December update stores an optional gallery entry pose with the lesson so
+Reset can reproduce that image. Selecting a new lesson replaces the pose.
+Split uses the same camera and clock for both draws. The renderer reads effects,
+shader and joint offsets for each side without toggling playback or changing the
+selected side. Only B's final display draw is clipped. The inspector describes B.
+
 ## Verification and delivery
 
 Baseline: `fcfff5c1c78838141ec848595af9bc2358d017cf`.

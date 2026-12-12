@@ -2,8 +2,8 @@
   "version": 1,
   "scenes": {
     "ferry-landing": {
-      "id": "ferry-landing-019be318dee932f6",
-      "manifestSha256": "4746154b6a04c759c07b347705ed94d32c7c28a794762ac4c0cd5d0c5a85113a",
+      "id": "ferry-landing-8f7294ac53208ed7",
+      "manifestSha256": "fd1f1d32e08c5ea574e949160d1980d00a8d9990b2549c5882911c0abba95b44",
       "requiredParts": [
         "bamboo-pole",
         "submerged-paving",
@@ -12,8 +12,8 @@
       "requiredJoints": []
     },
     "glasshouse": {
-      "id": "glasshouse-6fe1d62e8dd2d304",
-      "manifestSha256": "69f911753423dc17f92ad2725d55f9a84152ce79d09f23aa80fbf5d4b859d2aa",
+      "id": "glasshouse-f130110d7d563326",
+      "manifestSha256": "dd6798f12f58c8c57ed74016d82f28040ffcef0a32a97b01304972ee051b8859",
       "requiredParts": [
         "waterline-leaf",
         "checker-tiles",
@@ -38,8 +38,8 @@
       "requiredJoints": []
     },
     "puppet-yard": {
-      "id": "puppet-yard-d863e0580120bb73",
-      "manifestSha256": "039bab4710852ac56b94d8fd01ad907a52b69b3bd2884669b8ce1e2c70f0060f",
+      "id": "puppet-yard-fcb13f71f2b55152",
+      "manifestSha256": "ce08c89724cfdf19f334281b31b1ebe321330aafabea413697db53028f179a49",
       "requiredParts": [
         "dragon-tail-3",
         "pool-tiles",

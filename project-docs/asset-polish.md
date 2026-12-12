@@ -52,4 +52,6 @@ Keep restore verification separate from visual acceptance.
   reconstructed seven deliveries from 29 remote objects. Its gallery passed
   the full consumer journey before the recovery manifest was recorded. A
   repeat prepare requires zero uploads. Local ZIP fallback copies remain.
-- **Lab:** Delivery pins are unchanged.
+- **Lab:** Pins stayed unchanged during the November review. The subsequent
+  [Lab update](scene-gallery.md) adopts the ferry and the motion delivery of
+  the glasshouse.

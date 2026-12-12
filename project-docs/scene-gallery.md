@@ -35,10 +35,27 @@ npm --prefix mill-shader-lab run dev -- --port 4317 --strictPort
 The gallery’s live links use this port. To open the weather station before
 generating the gallery, use
 `http://127.0.0.1:4317/?scene=/mill-assets/scene-gallery/weather-station/waterline.json`.
-Choose a lesson to open its staged camera. In Waterline, lower **Relative index**
+
+**Scenes** switches between prepared kits and the original mill when installed.
+The full adapter run writes the scene list. The capture tool below adds thumbnail
+images. Closing the picker keeps the current exercise. Following a scene link
+starts fresh and discards edits. The DCC gallery remains a separate art inspector.
+
+Night views open **Bloom**, daytime overviews open **Spaces**, and Waterline
+opens **Screen-space refraction**. The Lesson menu puts three suggestions first.
+Selecting a lesson opens its staged camera and updates the link. **Reset exercise**
+returns to the opening camera, sun and frame of the current exercise, including
+an exact gallery shot until another lesson is selected. Links preserve the scene
+and lesson selection only.
+
+Choose **Split** to drag the boundary between A on the left and B on the right.
+With the handle focused, arrow keys move it and Home or End reveals one side.
+**Inspect** lists the lesson’s buffers first. The pass explanation and shader
+source follow B during Split. A and B remain available individually.
+
+In Waterline, lower **Relative index**
 to **0.935**, and switch **A · Reference** and **B · Experiment**. The patterned
-bed and submerged part shift while the dry part holds. **Reset exercise**
-restores the lesson’s staged camera, sun and frame. In the glasshouse and
+bed and submerged part shift while the dry part holds. In the glasshouse and
 puppet yard, **Play** and **Step frame** move the creature joints. Use
 **Scene & effects → Animate creatures** to hold the current pose independently
 of the scene clock. The reset pose is the reference for gallery captures.
@@ -74,6 +91,11 @@ water plane in context. Optional night anchors specify a world position,
 positive falloff, and linear RGB intensity. Creature rigs attach opaque parts
 to named, parented hinge joints. Joint pivots use the authored rest pose and
 both water and opaque passes see the same animated geometry.
+
+The December Lab lock adopts the reviewed glasshouse, ferry and puppet yard
+deliveries. The Lab still drives its own joint animation. The gallery’s nine
+motion clips stay in the DCC viewer. For Night Market the adapter narrows the
+light pools and reduces their intensity so the shutter remains legible in Bloom.
 
 The smoke lesson uses a flue or vessel as appropriate to the kit. Both smoke
 modes share an emitter and clock. The gallery demonstrates rigid hinges for

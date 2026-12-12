@@ -154,7 +154,7 @@ export const lessons: readonly Lesson[] = [
   {
     id: "bloom", group: "Image and color", title: "Bloom", scene: "Night window",
     task: "Compare the bright window and the dull wall. Inspect the HDR extraction, then the half-resolution blur, add, and tone-mapped result. Switch to the legacy thresholded neighborhood filter.",
-    comparison: "A uses the legacy filter. B starts with HDR bloom when float rendering is available.",
+    comparison: "A starts with legacy bloom. B starts with HDR.",
     initial: { bloom: 2 }, reference: { bloom: 1 },
     controls: [choose("bloom", "Bloom pipeline"), range("bloomStrength", "Bloom strength", 0, 2, 0.05, 2)],
     views: ["Final color", "Bloom extraction", "Bloom blur", "Bloom combined", "Display linear"],
@@ -186,10 +186,11 @@ export const lessons: readonly Lesson[] = [
   },
 ];
 export const firstLesson = lessons.find(lesson => lesson.id === "refraction")!;
+const authoredLighting = { ao: 1, shadows: 1, reflection: 1, fresnel: 1, foam: 1, foamDepth: 0.58 };
 export const waterlineLesson = (subject = "the striped gauge"): Lesson => ({
   ...firstLesson,
   task: `Find ${subject} where it enters the water. Lower the index to 0.935, then switch A/B. Watch the submerged marks and bed shift while the dry parts stay fixed. In Refraction hit UV, rust marks an undistorted sample.`,
-  initial: { ao: 1, shadows: 1, reflection: 1, fresnel: 1, foam: 1, foamDepth: 0.58 },
+  initial: authoredLighting,
 });
 
 const posingLesson: Lesson = {
@@ -200,9 +201,9 @@ const posingLesson: Lesson = {
   views: ["Final color", "Opaque color", "Refracted color", "Refraction hit UV", "Shadow visibility", "Shadow map"],
 };
 
-export function practiceLessons(subject: string | undefined, hasRigs: boolean): readonly Lesson[] {
+export function practiceLessons(subject: string | undefined, hasRigs: boolean, kit?: string): readonly Lesson[] {
   const tasks: Record<string, string> = {
-    spaces: "Pick a point on a visible object. Trace its object, world, view and screen coordinates. Orbit and pick again, then inspect depth and the shader source.",
+    spaces: `Pick a point on ${subject ?? "a visible object"}. Orbit and pick it again. Which coordinates changed? Inspect Linear depth and View position.`,
     lighting: "Find a highlight on a metal or lacquered edge. Compare diffuse, Phong and Blinn–Phong, then change shininess and sun pitch. Inspect specular and shadow visibility separately.",
     reflection: "Compare mirror and rippled normals. Orbit or aim down until the reflected object leaves the frame. Rust in Reflection hit UV marks a miss.",
     foam: "Widen the contact band with Foam depth. Inspect Flow direction, then step a frame in Flow UV. Turn off Flow map and step again. The water mesh stays put.",
@@ -211,12 +212,15 @@ export function practiceLessons(subject: string | undefined, hasRigs: boolean): 
     ssao: "Find a corner, seam or bevel. Compare raw and filtered occlusion, then increase radius or open Waterline to see the joints at the water’s edge. The sun stays fixed.",
     focus: "Pick a near edge and then a farther object. Look at the focus mask, then compare ordinary blur with dilated blur at the foreground edge.",
     filter: "Follow a sharp edge. Compare box blur, separable Gaussian and Kuwahara. Kuwahara picks a low-variance quadrant. The native tutorial documents median filtering separately.",
-    bloom: "Compare the scene’s bright lamp or window with a dark surface. Inspect extraction, the half-resolution blur, the combined image and the legacy filter.",
+    bloom: kit === "night-market"
+      ? "Choose Split and drag the handle across the pink sign. Which filter keeps the shutter ridges visible? Inspect Bloom extraction, then Bloom blur."
+      : "Compare the glow around a light against a dark surface. Inspect Bloom extraction, then Bloom blur and Bloom combined.",
     grain: "Freeze and step the grain. Then use picked-focus fringing and click a visible edge. Compare an edge near the marker with a distant edge.",
   };
   return [...lessons, ...(hasRigs ? [posingLesson] : [])].map(lesson => lesson.id === "refraction" ? waterlineLesson(subject) : {
     ...lesson,
     task: tasks[lesson.id] ?? lesson.task,
+    ...(lesson.id === "spaces" ? { initial: authoredLighting } : {}),
     ...(lesson.id === "smoke" ? { title: "Smoke: sprites and volume" } : {}),
   });
 }

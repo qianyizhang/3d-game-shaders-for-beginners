@@ -81,6 +81,7 @@ function practiceProfile(value: unknown): PracticeProfile {
     throw new Error("Invalid practice swatch radius or smoke scale");
   }
   return {
+    kit: typeof data.kit === "string" ? data.kit : undefined,
     start, bookmarks: Object.fromEntries(names.map(name => [name, cameraPose(poses[name], name)])) as PracticeProfile["bookmarks"],
     swatch: { center: numbers(swatch.center, 3, "swatch center") as XYZ, radius: swatch.radius },
     smoke: { origin: numbers(smoke.origin, 3, "smoke origin") as XYZ, scale: smoke.scale },

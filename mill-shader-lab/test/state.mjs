@@ -349,3 +349,21 @@ test("only a successful shader edit selects B and pauses playback", () => {
   const fresh = new LabState();
   unchanged(fresh, () => fresh.resetLesson(), "unavailable");
 });
+
+test("entry lesson owns its exact pose until another lesson is chosen", () => {
+  const entryPose = { ...bookmarks["Night window"], sun: 96, target: [2, 1, 3] };
+  const state = new LabState(entryPose, { start: "Night window", bookmarks });
+  state.enterLesson({ ...lesson("bloom"), entryPose });
+  entryPose.target[0] = 42;
+  ok(state.openBookmark("Overview"));
+  ok(state.resetLesson());
+  assert.deepEqual(state.target.toArray(), [2, 1, 3]);
+  assert.equal(state.sun, 96);
+  const before = state.snapshot();
+  assert.equal(state.activeEffects("A").bloom, 1);
+  assert.equal(state.activeEffects("B").bloom, 2);
+  assert.deepEqual(state.snapshot(), before);
+  state.enterLesson(lesson("material"));
+  ok(state.resetLesson());
+  assert.deepEqual(state.target.toArray(), bookmarks["Wall and roof"].target);
+});

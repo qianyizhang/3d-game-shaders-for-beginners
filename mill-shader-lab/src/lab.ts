@@ -199,9 +199,9 @@ export class MillLab {
 
   selectBuffer(value: BufferName) { this.buffer = value; }
 
-  private resolveInspection(effects = this.state.activeEffects()) {
+  private resolveInspection(side = this.state.side, effects = this.state.activeEffects(side)) {
     return this.inspection.resolve(this.buffer, {
-      effects, refractionProgram: this.state.side === "A" ? this.refractionA : this.refractionB,
+      effects, refractionProgram: side === "A" ? this.refractionA : this.refractionB,
     });
   }
 
@@ -248,7 +248,7 @@ export class MillLab {
     });
   }
 
-  private updateParts() {
+  private updateParts(side: LabState["side"]) {
     const time = this.state.propsTime;
     for (const part of this.parts) {
       const { mesh, asset } = part;
@@ -269,14 +269,22 @@ export class MillLab {
     }
     for (const [index, { node, axis, amplitude, phase, speed, rest }] of this.joints.entries()) {
       const animated = (Math.sin((time - 1) * speed + phase) - rest) * amplitude;
-      node.quaternion.setFromAxisAngle(axis, animated + MathUtils.degToRad(this.state.jointOffset(index)));
+      node.quaternion.setFromAxisAngle(axis, animated + MathUtils.degToRad(this.state.jointOffset(index, side)));
     }
   }
 
-  render(width: number, height: number) {
+  render(width: number, height: number, split?: number) {
+    // Both passes read a single clock and camera. Only the final display draw
+    // is clipped so screen-space filters can still sample the entire image.
+    if (split === undefined) return this.renderSide(width, height, this.state.side);
+    this.renderSide(width, height, "A");
+    this.renderSide(width, height, "B", split);
+  }
+
+  private renderSide(width: number, height: number, side: LabState["side"], split?: number) {
     const { state, camera, gpu } = this;
-    const fx = state.activeEffects();
-    const view = this.resolveInspection(fx);
+    const fx = state.activeEffects(side);
+    const view = this.resolveInspection(side, fx);
     const work = view.work.scene;
     const size = Math.min(1, 1200 / width);
     gpu.resize(Math.max(2, Math.round(width * size)), Math.max(2, Math.round(height * size)));
@@ -326,7 +334,7 @@ export class MillLab {
     if (this.swatch) this.swatch.visible = !!fx.swatch;
     this.aoRadius.value = fx.aoRadius;
     this.waterTime.value = state.waterTime;
-    this.updateParts();
+    this.updateParts(side);
 
     if (fx.shadows || work.shadow) {
       if (this.swatch) this.swatch.visible = false;
@@ -348,7 +356,7 @@ export class MillLab {
 
     this.relativeIndex.value = fx.rior;
     this.refractionOn.value = !!fx.refraction;
-    gpu.draw(state.side === "A" ? this.refractionA : this.refractionB, this.hitTarget);
+    gpu.draw(side === "A" ? this.refractionA : this.refractionB, this.hitTarget);
     this.reflectionPass.uniforms.enabled!.value = !!fx.reflection;
     gpu.draw(this.reflectionPass, this.reflectionTarget);
     this.compositePass.uniforms.opaqueColor!.value = this.surfaceControls.deferred.value ? this.deferredTarget.textures[0] : this.opaqueTarget.textures[2];
@@ -362,14 +370,21 @@ export class MillLab {
     this.displayPass.uniforms.encoding!.value = fx.encoding;
     this.displayPass.uniforms.aberration!.value = fx.chromatic;
     this.displayPass.uniforms.fringe!.value = fx.fringe;
-    this.show(view, output);
+    this.show(view, output, split);
   }
 
-  private show(view: ResolvedView, output: Texture) {
+  private show(view: ResolvedView, output: Texture, split?: number) {
     const image = view.image(output);
     this.displayPass.uniforms.source!.value = image.texture;
     this.displayPass.uniforms.style!.value = image.style;
-    this.gpu.draw(this.displayPass, null);
+    if (split === undefined) return this.gpu.draw(this.displayPass, null);
+    const { renderer, width, height } = this.gpu;
+    const start = Math.round(split * width);
+    renderer.setRenderTarget(null);
+    renderer.setScissor(start, 0, width - start, height);
+    renderer.setScissorTest(true);
+    try { this.gpu.draw(this.displayPass, null); }
+    finally { renderer.setScissorTest(false); }
   }
 
   async sound(enabled: boolean) {

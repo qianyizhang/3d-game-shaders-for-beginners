@@ -10,9 +10,25 @@
 <body>
   <a class="skip" href="#practice">Skip to practice</a>
   <header class="mast">
-    <div class="identity"><span class="mark" aria-hidden="true">◈</span><h1>Mill Shader Lab</h1></div>
+    <div class="identity">
+      <svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="18" cy="16" r="12"/><circle cx="18" cy="16" r="3"/>
+        <path d="M18 1v12m0 6v7M3 16h12m6 0h12M7.4 5.4l8.5 8.5m4.2 4.2 7.6 7.6M28.6 5.4l-8.5 8.5m-4.2 4.2-7.6 7.6"/>
+        <path d="M1 27q4-3 8 0t8 0 8 0 10 0M1 32q4-3 8 0t8 0 8 0 10 0" stroke-width="2.5"/>
+      </svg>
+      <h1>Mill Shader Lab</h1>
+    </div>
+    <button id="browse" type="button" aria-haspopup="dialog">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M1 1h5v5H1zM10 1h5v5h-5zM1 10h5v5H1zM10 10h5v5h-5z"/></svg>
+      Scenes
+    </button>
     <a href="https://lettier.github.io/3d-game-shaders-for-beginners/index.html">Original tutorial ↗</a>
   </header>
+  <dialog id="scenes" aria-labelledby="choose-title">
+    <form method="dialog"><h2 id="choose-title">Choose a scene</h2><button aria-label="Close scenes" autofocus>×</button></form>
+    <p class="help">Switching scenes starts a new exercise and clears unsaved edits.</p>
+    <div id="scene-list"></div>
+  </dialog>
   <main>
     <p class="status" id="status" role="status">Loading the local scene…</p>
     <section id="fallback" hidden>
@@ -25,38 +41,42 @@
       <button type="button" id="retry">Retry</button>
     </section>
     <div class="workbench" id="workbench" hidden>
-      <section class="stage" aria-labelledby="stage-title">
+      <section class="stage" aria-labelledby="scene-name">
         <div class="stage-head">
-          <div><p class="eyebrow">LIVE SCENE</p><h2 id="stage-title">Waterline</h2></div>
-          <label>Scene setting <select id="bookmark"></select></label>
+          <h2 id="scene-name"></h2>
+          <label><span class="sr">Camera setting</span><select id="bookmark"></select></label>
         </div>
         <div class="viewport">
           <canvas id="scene" tabindex="0" aria-label="Mill scene" aria-describedby="camera-help"></canvas>
+          <div id="split-guide" aria-hidden="true" hidden></div>
+          <input type="range" id="divider" min="0" max="100" value="50" aria-label="Split position, A on the left" hidden>
           <div id="focus-marker" aria-hidden="true" hidden></div>
           <span class="viewport-tag" id="view-label">B · Final color</span>
         </div>
-        <div class="toolbar" aria-label="Scene controls">
+        <div class="toolbar transport" aria-label="Scene controls">
           <button type="button" id="play">Play</button>
-          <button type="button" id="step">Step frame</button>
+          <button type="button" id="step" aria-label="Step frame" title="Step frame"><svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true"><path d="M1 1l9 6-9 6zM11 1h2v12h-2z"/></svg></button>
           <output id="clock" aria-label="Scene frame"></output>
           <div class="grow"></div>
-          <button type="button" id="drag-mode">Drag: Orbit</button>
+          <button type="button" id="drag-mode" title="Switch drag mode">Orbit</button>
           <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
           <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
           <button type="button" id="overview">Overview</button>
         </div>
-        <p class="help" id="camera-help">Drag or use arrow keys to orbit. Pan with Shift + arrows or change the drag mode. Click or press Enter to pick focus.</p>
+        <details class="help" id="camera-info"><summary>Camera controls</summary>
+          <p id="camera-help">Drag or use arrows to orbit. Switch to Pan or use Shift + arrows to move sideways. Click to focus, or press Enter to focus the center. Space toggles playback.</p>
+        </details>
         <output id="point" role="status" class="point" hidden></output>
       </section>
       <aside class="rail">
         <section class="panel" id="practice" aria-labelledby="lesson-title">
-          <p class="eyebrow">PRACTICE</p>
-          <label class="stack">Lesson <select id="lesson"></select></label>
-          <h2 id="lesson-title">Screen-space refraction</h2>
+          <label class="stack lesson-picker">Lesson<select id="lesson"></select></label>
+          <h2 id="lesson-title" class="sr"></h2>
           <p id="lesson-task"></p>
           <div class="compare" aria-label="Matched comparison">
             <button type="button" id="side-a" aria-pressed="false">A · Reference</button>
             <button type="button" id="side-b" aria-pressed="true">B · Experiment</button>
+            <button type="button" id="split" aria-pressed="false">Split</button>
           </div>
           <p class="help" id="compare-caption"></p>
           <div id="lesson-controls"></div>
@@ -70,7 +90,6 @@
               <input id="pose-angle" type="range" min="-20" max="20" value="0" step="1"></div>
             </div>
           </div>
-          <div class="toolbar" id="lesson-views" aria-label="Lesson buffers"></div>
           <div class="toolbar" id="lesson-actions" aria-label="Lesson actions"></div>
           <details id="editor">
             <summary>Edit the live shader</summary>
@@ -84,10 +103,9 @@
           <button type="button" class="quiet" id="pin-a">Pin controls as A</button></div>
         </section>
         <section class="panel" id="inspector" aria-labelledby="inspect-title">
-          <p class="eyebrow">GPU BUFFERS</p>
           <h2 id="inspect-title">Inspect</h2>
-          <label for="buffer">View</label>
-          <select id="buffer"></select>
+          <select id="buffer" aria-label="View buffer"></select>
+          <p class="help" id="split-note" hidden>Left is A, right is B. Pass details and source follow B.</p>
           <p class="chain" id="chain"></p>
           <p class="help" id="description"></p>
           <details id="shader-code"><summary>Pass shader source</summary><label for="shader-stage">Stage</label>
@@ -112,7 +130,7 @@
       </aside>
     </div>
   </main>
-  <footer>Local learning lab · Original mill scene by David Lettier · <a href="https://lettier.github.io/3d-game-shaders-for-beginners/index.html">33 source sections</a></footer>
+  <footer>Original mill scene by David Lettier</footer>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

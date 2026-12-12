@@ -73,6 +73,13 @@ checks all 20 shared lessons on each kit, including the GPU buffers,
 material and normal comparisons, and both frozen pose comparisons. Optional
 scene slugs narrow the run during art and camera refinement.
 
+With the local mill and the [complete gallery and captures](scene-gallery.md#run-locally)
+prepared, run `node test/scene-entry.mjs` from `mill-shader-lab/`. It checks each
+entry image against Reset, the picker, lesson links, a dragged split against both
+single renders, inspection and the split endpoints with a live shader edit.
+Gallery captures use a fixed 755 × 567 viewport for the scene. The browser
+harness snaps canvas edges to painted pixels to exclude the surrounding page.
+
 To regenerate the browser side of the local comparison gallery:
 
 ```sh
