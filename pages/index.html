@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore five interactive WebGL scenes, inspect their 3D assets and compare shader effects.">
+  <title>3D Game Shaders for Beginners · Scene studies</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <strong><svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+      <circle cx="18" cy="15" r="11"/><circle cx="18" cy="15" r="3"/>
+      <path d="M18 1v11m0 6v8M4 15h11m6 0h11M8 5l8 8m4 4 8 8M28 5l-8 8m-4 4-8 8M1 28q4-3 8 0t8 0 8 0 10 0M1 33q4-3 8 0t8 0 8 0 10 0"/>
+    </svg> 3D Game Shaders for Beginners</strong>
+    <nav aria-label="Resources">
+      <a href="guide/">Shader Field Guide</a>
+      <a href="library/">Asset Library</a>
+      <a href="https://github.com/qianyizhang/3d-game-shaders-for-beginners">GitHub ↗</a>
+    </nav>
+  </header>
+  <main>
+    <section>
+      <div>
+        <h1>Water dragon</h1>
+        <p>Follow a carved dragon through two leaps across a tiled pond. Pause mid‑dive to see how refraction bends its tail below the surface.</p>
+        <a class="launch" href="lab/?scene=puppet-yard">Open Shader Lab <span>→</span></a>
+        <a class="inspect" href="library/#object/puppet-yard/water-dragon">Inspect the dragon rig</a>
+      </div>
+      <img src="views/puppet-yard.webp" fetchpriority="high" alt="A jade dragon rises above its reflection in the puppet maker’s courtyard.">
+    </section>
+    <h2>More scenes</h2>
+    <div class="scenes">
+      <a href="lab/?scene=glasshouse"><img src="views/glasshouse.webp" alt=""><strong>Glasshouse</strong><span>Pose the koi under water</span></a>
+      <a href="lab/?scene=night-market"><img src="views/night-market.webp" alt=""><strong>Night market</strong><span>Compare the neon bloom</span></a>
+      <a href="lab/?scene=ferry-landing"><img src="views/ferry-landing.webp" alt=""><strong>Ferry landing</strong><span>Trace the boat’s reflection</span></a>
+      <a href="lab/?scene=weather-station"><img src="views/weather-station.webp" alt=""><strong>Weather station</strong><span>Move the sun across the quay</span></a>
+    </div>
+  </main>
+  <footer>
+    <span>The Lab runs in WebGL 2. Start with the <a href="guide/">17 interactive lessons</a> for shader basics.</span>
+    <a href="https://lettier.github.io/3d-game-shaders-for-beginners/">Original tutorial by David Lettier ↗</a>
+  </footer>
+</body>
+</html>

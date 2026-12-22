@@ -13,27 +13,33 @@
   ): Promise<ArrayBuffer> {
     if (payloads.has(slug)) return Promise.resolve(payloads.get(slug)!);
     if (!loads.has(slug)) {
-      const promise = new Promise<ArrayBuffer>((resolve, reject) => {
-        const script = document.createElement("script");
-        const timer = setTimeout(
-          () => finish(new Error("Geometry load timed out")),
-          15000,
-        );
-        function finish(error?: Error) {
-          clearTimeout(timer);
-          script.remove();
-          if (error) reject(error);
-          else if (payloads.has(slug)) resolve(payloads.get(slug)!);
-          else reject(new Error("Geometry file was empty"));
-        }
-        const scene = scenes[slug];
-        if (!scene) throw new Error(`Unknown scene ${slug}`);
-        script.src = scene.geometry;
-        script.onload = () => finish();
-        script.onerror = () =>
-          finish(new Error("Geometry file could not be read"));
-        document.head.append(script);
-      });
+      const scene = scenes[slug];
+      if (!scene) return Promise.reject(new Error(`Unknown scene ${slug}`));
+      // Pages shares compressed meshes with the Lab. Offline builds use file:// scripts.
+      const promise = scene.geometry.endsWith(".gz.bin")
+        ? fetch(scene.geometry, { signal: AbortSignal.timeout(30000) }).then(response => {
+            if (!response.ok || !response.body) throw new Error("Geometry file could not be read");
+            return new Response(response.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer();
+          })
+        : new Promise<ArrayBuffer>((resolve, reject) => {
+            const script = document.createElement("script");
+            const timer = setTimeout(
+              () => finish(new Error("Geometry load timed out")),
+              15000,
+            );
+            function finish(error?: Error) {
+              clearTimeout(timer);
+              script.remove();
+              if (error) reject(error);
+              else if (payloads.has(slug)) resolve(payloads.get(slug)!);
+              else reject(new Error("Geometry file was empty"));
+            }
+            script.src = scene.geometry;
+            script.onload = () => finish();
+            script.onerror = () =>
+              finish(new Error("Geometry file could not be read"));
+            document.head.append(script);
+          });
       loads.set(slug, promise);
       promise.catch(() => {
         if (loads.get(slug) === promise) loads.delete(slug);

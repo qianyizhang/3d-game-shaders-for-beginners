@@ -66,6 +66,17 @@ jobs:
           make setup-browser
           ./node_modules/.bin/playwright-core install --with-deps --only-shell chromium
       - run: make check-browser
+      - name: Build and test Pages using the verified R2 collection
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: |
+          npm ci --prefix dcc
+          python -m pip install --only-binary=:all: Pillow==13.0.0
+          python tools/build_pages.py --output .artifacts/pages/site
+      - name: Upload tested website
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: .artifacts/pages/site
 
   native:
     name: Linux native build and GLSL
@@ -83,7 +94,7 @@ jobs:
             -o panda3d.deb
           echo 'eb40c1417c3cb7a6b045bf23fcaaddd82da7d9874ee83d35edf1a98d2339ba1c  panda3d.deb' | sha256sum -c -
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ./panda3d.deb python3.12-dev glslang-tools
+          sudo apt-get install -y --no-install-recommends ./panda3d.deb python3.12-dev libeigen3-dev glslang-tools
       - run: make check-native check-shaders
 
   deliver:
@@ -108,3 +119,20 @@ jobs:
             shader-field-guide/src/
           if-no-files-found: error
           retention-days: 14
+
+  deploy:
+    name: Publish GitHub Pages
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [routine, browser, native]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the browser-tested artifact
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

@@ -179,7 +179,10 @@ export async function loadAssets(url = "/mill-assets/scene.json"): Promise<Scene
   if (practice && !waterline) throw new Error("Practice scenes need a Waterline pose");
   const nightLights = manifest.nightLights === undefined ? undefined : lights(manifest.nightLights);
   const roles = waterline ? ["opaque", "water"] as const : ROLES;
-  const blob = await (await fetchAsset(address(manifest.geometry))).arrayBuffer();
+  const geometry = await fetchAsset(address(manifest.geometry));
+  const blob = manifest.geometry === "geometry.gz.bin" && geometry.body
+    ? await new Response(geometry.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()
+    : await geometry.arrayBuffer();
   const vertices = (entry: unknown) => {
     const [start, count] = span(entry, blob);
     if (count % 14) throw new Error("Invalid vertex stride");

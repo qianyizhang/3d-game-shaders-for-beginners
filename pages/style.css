@@ -1,0 +1,38 @@
+:root { background: #f7f7f2; color: #1d302d; font: 100%/1.55 system-ui, sans-serif; --green: #006652; }
+body { width: min(89%, 1180px); margin: auto; }
+header, nav, header strong, footer { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 1.6rem; }
+header, footer { justify-content: space-between; padding: 1.35rem 0; font-size: .94rem; }
+header { border-bottom: 1px solid #c6d1c9; }
+header strong { gap: .65rem; font: bold 1.25rem Georgia, serif; letter-spacing: -.025em; }
+svg, a { color: var(--green); }
+a { text-underline-offset: .25em; }
+nav a, .scenes a { text-decoration: none; }
+a:hover, .scenes a:hover strong { text-decoration: underline; }
+a:focus-visible { outline: 3px solid #9d4319; outline-offset: 5px; }
+section { display: grid; grid-template-columns: 4fr 6fr; align-items: center; gap: 5%; margin: 3vw 0; }
+h1, h2 { font: 500 clamp(3rem, 5.7vw, 5rem)/1.04 Georgia, serif; letter-spacing: -.055em; margin: 0; text-wrap: balance; }
+p { color: #435952; font-size: 1.12rem; max-width: 35ch; margin: 1.35rem 0 1.85rem; text-wrap: pretty; }
+.launch { display: flex; align-items: center; gap: 1.6rem; width: fit-content; padding: .8rem 1.2rem; border-radius: .45rem; color: white; background: var(--green); text-decoration: none; font-weight: 620; }
+.launch:hover { background: #004a3a; text-decoration: none; }
+.launch span { font-size: 1.4rem; line-height: 1; }
+.inspect { display: inline-block; margin-top: 1rem; font-size: .95rem; }
+img { display: block; width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: .65rem; background: #e3eee8; }
+section img { aspect-ratio: 1.58; }
+h2 { font-size: 2.1rem; margin: 1.65rem 0 1.2rem; letter-spacing: -.035em; }
+.scenes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.4rem; }
+.scenes strong { display: block; margin-top: .68rem; font-size: 1.12rem; }
+.scenes span, footer { font-size: .92rem; color: #435952; }
+footer { border-top: 1px solid #c6d1c9; margin: 2.3rem 0 1rem; }
+@media (width < 60rem) {
+  .scenes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  section { grid-template-columns: 1fr 1fr; }
+  section img { aspect-ratio: 1; }
+}
+@media (width < 46rem) {
+  section { grid-template-columns: 1fr; gap: 1.3rem; margin-top: 1.5rem; }
+  section img { grid-row: 1; aspect-ratio: 1.6; }
+  nav { gap: .9rem; }
+}
+@media (width < 28rem) {
+  .scenes { grid-template-columns: 1fr; }
+}

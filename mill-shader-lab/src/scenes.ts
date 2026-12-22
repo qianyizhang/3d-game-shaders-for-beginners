@@ -19,7 +19,14 @@ export function lessonMenu(available: readonly Lesson[], practice?: PracticeProf
   return { entry, ordered, group: (item: Lesson) => recommended.includes(item) ? "Recommended here" : item.group };
 }
 
-const gallery = "/mill-assets/scene-gallery/";
+const published = import.meta.env.MODE === "pages";
+const gallery = published ? "./scenes/" : "/mill-assets/scene-gallery/";
+export function scenePath(requested: string | null) {
+  if (!published) return requested ?? undefined;
+  const slug = requested ?? "puppet-yard";
+  if (!recommendations.has(slug)) throw new Error("Unknown scene. Choose a scene from Scenes.");
+  return gallery + slug + "/overview.json";
+}
 type Choice = { slug: string; title: string };
 
 function validChoice(value: unknown): value is Choice {
@@ -34,6 +41,7 @@ async function choices() {
     const data: unknown = response.ok ? await response.json() : [];
     return Array.isArray(data) ? data.filter(validChoice) : [];
   }).catch(() => []);
+  if (published) return kits;
   const mill = await fetch("/mill-assets/scene.json", { method: "HEAD" }).then(r => r.ok).catch(() => false);
   return [...(mill ? [{ slug: "mill", title: "Original mill" }] : []), ...await kits];
 }
@@ -46,7 +54,8 @@ export function bindPicker(open: HTMLButtonElement, dialog: HTMLDialogElement, l
     list.textContent = "Finding scenes…";
     const scenes = await choices();
     if (!scenes.length) {
-      list.textContent = "No local scenes found. Prepare the scene gallery or convert the original mill, then reopen Scenes.";
+      list.textContent = published ? "Scene list unavailable. Close and reopen Scenes to retry." :
+        "No local scenes found. Prepare the scene gallery or convert the original mill, then reopen Scenes.";
       return;
     }
     loaded = true;
@@ -56,12 +65,13 @@ export function bindPicker(open: HTMLButtonElement, dialog: HTMLDialogElement, l
       url.hash = "";
       url.searchParams.delete("lesson");
       if (slug === "mill") url.searchParams.delete("scene");
-      else url.searchParams.set("scene", gallery + slug + "/overview.json");
+      else url.searchParams.set("scene", published ? slug : gallery + slug + "/overview.json");
       link.href = url.href;
       const image = document.createElement("img");
       image.alt = "";
       image.onerror = () => image.remove();
-      image.src = gallery + "captures/" + (slug === "mill" ? "original-mill" : slug + "-overview") + ".png";
+      image.src = published ? "../views/" + slug + ".webp" :
+        gallery + "captures/" + (slug === "mill" ? "original-mill" : slug + "-overview") + ".png";
       link.append(image, title);
       return link;
     }));

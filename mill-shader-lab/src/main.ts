@@ -1,4 +1,4 @@
-import { bindPicker, lessonMenu } from "./scenes";
+import { bindPicker, lessonMenu, scenePath } from "./scenes";
 import { loadAssets } from "./assets";
 import { GPU } from "./gpu";
 import { MillLab, defaultEdit } from "./lab";
@@ -30,7 +30,7 @@ bindPicker(byId("browse"), byId("scenes"), byId("scene-list"));
 async function start() {
   const params = new URLSearchParams(location.search);
   const gpu = new GPU(canvas, params.get("gpu"));
-  const assets = await loadAssets(params.get("scene") ?? undefined);
+  const assets = await loadAssets(scenePath(params.get("scene")));
   const lab = new MillLab(canvas, assets, gpu);
   const { state } = lab;
   const practice = assets.practice;

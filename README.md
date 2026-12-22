@@ -4,6 +4,10 @@
 
 # 3D Game Shaders For Beginners
 
+[Play the five WebGL scenes](https://qianyizhang.github.io/3d-game-shaders-for-beginners/) ·
+[Inspect the 3D assets](https://qianyizhang.github.io/3d-game-shaders-for-beginners/library/) ·
+[Shader Field Guide](https://qianyizhang.github.io/3d-game-shaders-for-beginners/guide/)
+
 Interested in adding
 textures,
 lighting,

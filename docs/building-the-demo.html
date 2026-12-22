@@ -106,7 +106,7 @@
 <h3 id="dependencies">Dependencies</h3>
 <p>Before you can compile the example code, you'll need to install <a href="https://www.panda3d.org/">Panda3D</a> for your platform. Panda3D is available for Linux, Mac, and Windows.</p>
 <h3 id="linux">Linux</h3>
-<p>Install the <a href="https://www.panda3d.org/download/sdk-1-10-16/">Panda3D 1.10.16 C++ SDK</a>, GCC and the Python 3.12 development headers. The build script defaults to the SDK's Ubuntu 24.04 package layout. For a different layout, set <code>P3D_INCLUDE_PATH</code>, <code>P3D_LIB_PATH</code> and <code>PYTHON_INCLUDE_PATH</code>.</p>
+<p>Install the <a href="https://www.panda3d.org/download/sdk-1-10-16/">Panda3D 1.10.16 C++ SDK</a>, GCC, Eigen 3 (<code>libeigen3-dev</code>) and the Python 3.12 development headers. The build script defaults to the SDK's Ubuntu 24.04 package layout. For a different layout, set <code>P3D_INCLUDE_PATH</code>, <code>P3D_LIB_PATH</code>, <code>EIGEN_INCLUDE_PATH</code> and <code>PYTHON_INCLUDE_PATH</code>.</p>
 <p>From the repository root:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">./demonstration/build-for-linux.sh</span></span></code></pre></div>
 <p>For more help, see the <a href="https://www.panda3d.org/manual/?title=How_to_compile_a_C++_Panda3D_program_on_Linux">Panda3D manual</a>.</p>

@@ -24,9 +24,9 @@ Panda3D is available for Linux, Mac, and Windows.
 ### Linux
 
 Install the [Panda3D 1.10.16 C++ SDK](https://www.panda3d.org/download/sdk-1-10-16/),
-GCC and the Python 3.12 development headers. The build script defaults to the
+GCC, Eigen 3 (`libeigen3-dev`) and the Python 3.12 development headers. The build script defaults to the
 SDK's Ubuntu 24.04 package layout. For a different layout, set
-`P3D_INCLUDE_PATH`, `P3D_LIB_PATH` and `PYTHON_INCLUDE_PATH`.
+`P3D_INCLUDE_PATH`, `P3D_LIB_PATH`, `EIGEN_INCLUDE_PATH` and `PYTHON_INCLUDE_PATH`.
 
 From the repository root:
 

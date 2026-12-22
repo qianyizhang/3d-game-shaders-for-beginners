@@ -14,6 +14,7 @@ setup-check: setup-browser
 	npm ci --prefix dcc
 
 lint:
+	$(PYTHON) tools/check_assets.py
 	npm run lint
 	$(RUFF) check
 	git ls-files -z -- '*.sh' | xargs -0 shellcheck

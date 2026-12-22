@@ -77,9 +77,11 @@ masters. Other objects still use scene-space recipes.
 
 ## Rebuild the current selection
 
-The new puppet yard (`puppet-yard-19b06365a2fdbc75`) is local. The public
-recovery record still describes the earlier artwork. From a fresh checkout
-run `python3.12 dcc/rebuild_selected.py` before preparing the gallery or Lab.
+The [Pages build](checks-and-delivery.md#github-pages) uses verified public
+R2 objects for the five authored kits, including the current water dragon.
+GitHub rejects new LFS objects in this public fork. Keep the delivery ZIPs
+local. For an offline rebuild from a fresh checkout, run
+`python3.12 dcc/rebuild_selected.py` before preparing the gallery or Lab.
 This recreates the five current packages under `.local/dcc/restored` without
 network access. It verifies each ZIP and member against the original reviewed
 manifest before publishing the folder. Changed source fingerprints alone can
@@ -88,8 +90,7 @@ give unchanged payloads a new candidate ID.
 The destination must be new. If you already have an older restore, use
 `--output .local/dcc/rebuilt` and supply `--deliveries .local/dcc/rebuilt`
 to the gallery and Lab adapter. This rebuild covers selected kits only.
-A mismatch stops the build. Keep existing ZIPs until the next authorized
-remote verification.
+A mismatch stops the build. Keep an independent local copy even after remote verification.
 
 ## Remote object recovery
 
@@ -102,8 +103,8 @@ The [Object Library](https://r2-object-library.landy123007.chatgpt.site/api-guid
 is the primary remote target for the approved authored DCC kits. Its files are
 public. The namespace is `3d-game-shaders-for-beginners/dcc`. Exclude original
 mill assets, research originals, local captures, credentials and private
-sources. Public backup is authorized for the five authored scene kits and
-three standalone masters in the initial manifest. The `local-use` label in
+sources. Public recovery covers the five approved kits and three standalone
+masters. The five selected scenes are also approved for Pages. The `local-use` label in
 existing release metadata predates this backup approval; preserve the exact
 reviewed manifests. The public backup does not grant a separate asset license.
 Review future changes for rights before uploading.
@@ -126,9 +127,9 @@ With `--deliveries`, the supplied directory must contain every required revision
    deduplicated by hash and stored in independent packs. Scene layouts, rig
    bindings, material roles and hashes belong in the Git recovery manifest.
 2. Review `.local/dcc/remote-backup/plan.json`. Run
-   `python3.12 dcc/recovery.py upload --public-approved` only for cleared
-   bytes. Follow the shared skill's batch and failure rules. The default
-   sends at most nine new files. Resume the same plan and journal;
+   `python3.12 dcc/recovery.py upload --public-approved --limit 1` only for cleared
+   bytes. Space uploads by at least 61 seconds and honor longer provider
+   limits. Follow the shared skill's failure rules. Resume the same plan and journal.
    `python3.12 dcc/recovery.py status` reports verified and pending counts.
    Supply `OBJECT_LIBRARY_UPLOAD_PASSWORD` through the environment, the
    private prompt, or ignored, owner-only `.env.local`.
@@ -145,8 +146,8 @@ With `--deliveries`, the supplied directory must contain every required revision
    exact revision is usable; the loader verifies the required revision's bytes
    and any pinned manifest digest.
 
-**Historical restore.** Use the checkout whose sources match the verified
-manifest (currently `1aa72ea`). Restore needs no LFS payloads or upload credential. Run from the
+**Restore.** Use the checkout whose sources match the verified recovery
+manifest. Restore needs no LFS payloads or upload credential. Run from the
 repository root:
 
 ```sh
