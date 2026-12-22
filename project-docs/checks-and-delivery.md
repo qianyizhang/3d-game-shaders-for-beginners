@@ -70,7 +70,8 @@ python3.12 -m http.server 8000 --bind 127.0.0.1 --directory .artifacts/site
 
 Open <http://127.0.0.1:8000/>. Add `--from-source` to the build for an offline
 preview from the selected recipes. The hosted build always uses R2. The Lab
-and gallery share matching compressed geometry. Browser checks render the
+and gallery share matching compressed geometry. Each Lab scene loads its
+WebP maps together in one compressed manifest. Browser checks render the
 WebP previews and exercise scene selection, an invalid link, the dragon rig
 and the guide. Lossless WebP maps must decode to the original pixels.
 The site serves these files directly from Pages. It never copies the local

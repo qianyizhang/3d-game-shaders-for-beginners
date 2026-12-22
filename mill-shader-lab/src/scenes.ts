@@ -25,7 +25,7 @@ export function scenePath(requested: string | null) {
   if (!published) return requested ?? undefined;
   const slug = requested ?? "puppet-yard";
   if (!recommendations.has(slug)) throw new Error("Unknown scene. Choose a scene from Scenes.");
-  return gallery + slug + "/overview.json";
+  return gallery + slug + "/overview.json.gz.bin";
 }
 type Choice = { slug: string; title: string };
 

@@ -157,6 +157,9 @@ function safePath(value: unknown): string {
 async function fetchAsset(path: string): Promise<Response> {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`${path} returned HTTP ${response.status}`);
+  if (response.body && new URL(path).pathname.endsWith(".gz.bin")) {
+    return new Response(response.body.pipeThrough(new DecompressionStream("gzip")));
+  }
   return response;
 }
 function span(value: unknown, blob: ArrayBuffer): Span {
@@ -179,10 +182,8 @@ export async function loadAssets(url = "/mill-assets/scene.json"): Promise<Scene
   if (practice && !waterline) throw new Error("Practice scenes need a Waterline pose");
   const nightLights = manifest.nightLights === undefined ? undefined : lights(manifest.nightLights);
   const roles = waterline ? ["opaque", "water"] as const : ROLES;
-  const geometry = await fetchAsset(address(manifest.geometry));
-  const blob = manifest.geometry === "geometry.gz.bin" && geometry.body
-    ? await new Response(geometry.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()
-    : await geometry.arrayBuffer();
+  const images = manifest.webp === undefined ? undefined : object(manifest.webp, "WebP maps");
+  const blob = await (await fetchAsset(address(manifest.geometry))).arrayBuffer();
   const vertices = (entry: unknown) => {
     const [start, count] = span(entry, blob);
     if (count % 14) throw new Error("Invalid vertex stride");
@@ -195,7 +196,15 @@ export async function loadAssets(url = "/mill-assets/scene.json"): Promise<Scene
     const key = `${path}:${color}:${wrap}`;
     let promise = textures.get(key);
     if (!promise) {
-      promise = loader.loadAsync(path).then(image => {
+      let source = path;
+      if (images) {
+        const data = images[safePath(value)];
+        if (typeof data !== "string" || !/^[A-Za-z0-9+/]+={0,2}$/.test(data)) {
+          throw new Error(`Missing or invalid WebP map: ${path}`);
+        }
+        source = "data:image/webp;base64," + data;
+      }
+      promise = loader.loadAsync(source).then(image => {
         image.colorSpace = color ? SRGBColorSpace : NoColorSpace;
         image.wrapS = image.wrapT = wrap;
         return image;

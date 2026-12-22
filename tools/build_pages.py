@@ -1,10 +1,12 @@
 """Assemble only the public scene kits, their browser tools and the Field Guide."""
 
 import argparse
+import base64
 from functools import partial
 import gzip
 import hashlib
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 import json
 from pathlib import Path
 import shutil
@@ -20,12 +22,14 @@ REPO = "https://github.com/qianyizhang/3d-game-shaders-for-beginners"
 KITS = {"puppet-yard", "weather-station", "ferry-landing", "night-market", "glasshouse"}
 
 
-def webp(source: Path, target: Path) -> None:
+def webp(source: Path) -> bytes:
+    target = BytesIO()
     with Image.open(source) as image:
-        image.save(target, lossless=True, exact=True)
+        image.save(target, format="WEBP", lossless=True, exact=True)
         with Image.open(target) as result:
             if result.convert("RGBA").tobytes() != image.convert("RGBA").tobytes():
                 raise ValueError(f"Changed map pixels in {source}")
+    return target.getvalue()
 
 
 def prepare_lab(scratch: Path, site: Path) -> None:
@@ -40,18 +44,18 @@ def prepare_lab(scratch: Path, site: Path) -> None:
     shutil.copyfile(raw / "scenes.json", scenes / "scenes.json")
     for slug in KITS:
         folder = scenes / slug
-        (folder / "maps").mkdir(parents=True)
+        folder.mkdir()
         manifest = json.loads((raw / slug / "overview.json").read_text())
         geometry = raw / slug / manifest["geometry"]
         manifest["geometry"] = "geometry.gz.bin"
         (folder / manifest["geometry"]).write_bytes(gzip.compress(geometry.read_bytes(), mtime=0))
-        for maps in [manifest["resources"], *(mesh["textures"] for mesh in manifest["meshes"])]:
-            for key, name in maps.items():
-                dest = Path(name).with_suffix(".webp")
-                if not (folder / dest).exists():
-                    webp(raw / slug / name, folder / dest)
-                maps[key] = dest.as_posix()
-        (folder / "overview.json").write_text(json.dumps(manifest, separators=(",", ":")))
+        # Keep lookup names stable. Send each map once in the compressed manifest.
+        names = {name for maps in [manifest["resources"], *(mesh["textures"] for mesh in manifest["meshes"])]
+                 for name in maps.values() if isinstance(name, str)}
+        manifest["webp"] = {name: base64.b64encode(webp(raw / slug / name)).decode("ascii")
+                            for name in sorted(names)}
+        data = json.dumps(manifest, separators=(",", ":")).encode()
+        (folder / "overview.json.gz.bin").write_bytes(gzip.compress(data, mtime=0))
     shutil.copyfile(ROOT / "mill-shader-lab/node_modules/three/LICENSE", lab / "three-LICENSE.txt")
 
 
@@ -82,7 +86,7 @@ def prepare_library(scratch: Path, site: Path) -> None:
         if entry["kind"] == "texture":
             name = entry["file"]
             dest = Path(name).with_suffix(".webp")
-            webp(raw / name, library / dest)
+            (library / dest).write_bytes(webp(raw / name))
             entry["data"] = entry["file"] = dest.as_posix()
             entry["sha256"] = hashlib.sha256((library / dest).read_bytes()).hexdigest()
         if "source" in entry:

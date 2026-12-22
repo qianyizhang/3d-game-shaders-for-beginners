@@ -19,6 +19,10 @@ try {
     await page.goto(base + "lab/?scene=" + slug);
     await ui.ready();
     assert.equal(await ui.$("scene-name").textContent(), title);
+    const files = await page.evaluate(() => performance.getEntriesByType("resource")
+      .map(entry => new URL(entry.name).pathname).filter(path => path.includes("/lab/scenes/"))
+      .map(path => path.split("/").pop()).sort());
+    assert.deepEqual(files, ["geometry.gz.bin", "overview.json.gz.bin"]);
     const shot = await ui.shot();
     const webp = await page.evaluate(async ({png, width}) => {
       const image = new Image();
@@ -49,6 +53,13 @@ try {
   await page.locator("#scene-list a").first().waitFor();
   assert.equal(await page.locator("#scene-list a").count(), kits.length);
   await page.locator("#scene-list a").first().click();
+  await ui.ready();
+  const badScene = "**/puppet-yard/overview.json.gz.bin";
+  await page.route(badScene, route => route.fulfill({body: "bad archive"}));
+  await page.goto(base + "lab/");
+  await ui.$("fallback").waitFor();
+  await page.unroute(badScene);
+  await ui.$("retry").click();
   await ui.ready();
   await page.goto(base + "lab/?scene=unknown");
   await ui.$("fallback").waitFor();
