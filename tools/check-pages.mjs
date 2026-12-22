@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { chromium } from "playwright-core";
 import { labPage, watchErrors } from "../mill-shader-lab/test/browser.mjs";
 
@@ -55,11 +56,16 @@ try {
   await page.locator("#scene-list a").first().click();
   await ui.ready();
   const badScene = "**/puppet-yard/overview.json.gz.bin";
-  await page.route(badScene, route => route.fulfill({body: "bad archive"}));
+  // Finish the HTTP transfer. A truncated gzip stream can cancel the request
+  // before Chromium reports it complete, obscuring unexpected network errors.
+  await page.route(badScene, route => route.fulfill({
+    contentType: "application/octet-stream", body: gzipSync('{"version":0}'),
+  }));
   await page.goto(base + "lab/");
   await ui.$("fallback").waitFor();
+  assert.equal(await ui.$("failure").textContent(), "Unsupported scene manifest");
   await page.unroute(badScene);
-  await ui.$("retry").click();
+  await Promise.all([page.waitForEvent("load"), ui.$("retry").click()]);
   await ui.ready();
   await page.goto(base + "lab/?scene=unknown");
   await ui.$("fallback").waitFor();
