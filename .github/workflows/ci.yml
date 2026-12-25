@@ -67,13 +67,13 @@ jobs:
           ./node_modules/.bin/playwright-core install --with-deps --only-shell chromium
       - run: make check-browser
       - name: Build and test Pages using the verified R2 collection
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
         run: |
           npm ci --prefix dcc
           python -m pip install --only-binary=:all: Pillow==13.0.0
           python tools/build_pages.py --output .artifacts/pages/site
       - name: Upload tested website
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: .artifacts/pages/site
@@ -122,7 +122,7 @@ jobs:
 
   deploy:
     name: Publish GitHub Pages
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/master') || github.event_name == 'workflow_dispatch'
     needs: [routine, browser, native]
     runs-on: ubuntu-24.04
     timeout-minutes: 10

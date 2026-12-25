@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Explore five interactive WebGL scenes, inspect their 3D assets and compare shader effects.">
   <title>3D Game Shaders for Beginners · Scene studies</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Crect width='36' height='36' rx='7' fill='%23f7f7f2'/%3E%3Cg fill='none' stroke='%23006652' stroke-width='2.2'%3E%3Ccircle cx='18' cy='15' r='9'/%3E%3Ccircle cx='18' cy='15' r='2.5'/%3E%3Cpath d='M3 27q4-3 8 0t8 0 8 0 6 0M3 32q4-3 8 0t8 0 8 0 6 0'/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,34 +13,187 @@
     <strong><svg viewBox="0 0 36 36" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
       <circle cx="18" cy="15" r="11"/><circle cx="18" cy="15" r="3"/>
       <path d="M18 1v11m0 6v8M4 15h11m6 0h11M8 5l8 8m4 4 8 8M28 5l-8 8m-4 4-8 8M1 28q4-3 8 0t8 0 8 0 10 0M1 33q4-3 8 0t8 0 8 0 10 0"/>
-    </svg> 3D Game Shaders for Beginners</strong>
-    <nav aria-label="Resources">
-      <a href="guide/">Shader Field Guide</a>
-      <a href="library/">Asset Library</a>
-      <a href="https://github.com/qianyizhang/3d-game-shaders-for-beginners">GitHub ↗</a>
+    </svg> <span data-i18n="brand">3D Game Shaders for Beginners</span></strong>
+    <nav aria-label="Resources" data-i18n-aria="navLabel">
+      <a href="https://qianyizhang.github.io/" data-i18n="navProjects">← Projects</a>
+      <a href="guide/" data-i18n="navGuide">Shader Field Guide</a>
+      <a href="library/" data-i18n="navLibrary">Asset Library</a>
+      <a href="https://github.com/qianyizhang/3d-game-shaders-for-beginners" data-i18n="navGithub">GitHub ↗</a>
+      <button type="button" id="lang-toggle" class="lang-toggle" lang="zh-Hans" aria-label="Switch language to Chinese">中文</button>
     </nav>
   </header>
   <main>
     <section>
       <div>
-        <h1>Water dragon</h1>
-        <p>Follow a carved dragon through two leaps across a tiled pond. Pause mid‑dive to see how refraction bends its tail below the surface.</p>
-        <a class="launch" href="lab/?scene=puppet-yard">Open Shader Lab <span>→</span></a>
-        <a class="inspect" href="library/#object/puppet-yard/water-dragon">Inspect the dragon rig</a>
+        <p class="eyebrow" data-i18n="eyebrow">5 Interactive WebGL Scenes</p>
+        <h1 data-i18n="heroTitle">Water dragon</h1>
+        <p data-i18n="heroBody">Follow a carved dragon through two leaps across a tiled pond. Pause mid‑dive to see how refraction bends its tail below the surface.</p>
+        <a class="launch" href="lab/?scene=puppet-yard"><span data-i18n="heroLaunch">Open Shader Lab</span> <span class="arrow" aria-hidden="true">→</span></a>
+        <a class="inspect" href="library/#object/puppet-yard/water-dragon" data-i18n="heroInspect">Inspect the dragon rig</a>
       </div>
-      <img src="views/puppet-yard.webp" fetchpriority="high" alt="A jade dragon rises above its reflection in the puppet maker’s courtyard.">
+      <img src="views/puppet-yard.webp" fetchpriority="high" data-i18n-alt="heroAlt" alt="A jade dragon rises above its reflection in the puppet maker’s courtyard.">
     </section>
-    <h2>More scenes</h2>
+    <h2 data-i18n="moreHeading">More scenes</h2>
     <div class="scenes">
-      <a href="lab/?scene=glasshouse"><img src="views/glasshouse.webp" alt=""><strong>Glasshouse</strong><span>Pose the koi under water</span></a>
-      <a href="lab/?scene=night-market"><img src="views/night-market.webp" alt=""><strong>Night market</strong><span>Compare the neon bloom</span></a>
-      <a href="lab/?scene=ferry-landing"><img src="views/ferry-landing.webp" alt=""><strong>Ferry landing</strong><span>Trace the boat’s reflection</span></a>
-      <a href="lab/?scene=weather-station"><img src="views/weather-station.webp" alt=""><strong>Weather station</strong><span>Move the sun across the quay</span></a>
+      <a href="lab/?scene=glasshouse"><img src="views/glasshouse.webp" alt=""><strong data-i18n="sceneGlasshouse">Glasshouse</strong><span data-i18n="sceneGlasshouseDesc">Pose the koi under water</span></a>
+      <a href="lab/?scene=night-market"><img src="views/night-market.webp" alt=""><strong data-i18n="sceneNightMarket">Night market</strong><span data-i18n="sceneNightMarketDesc">Compare the neon bloom</span></a>
+      <a href="lab/?scene=ferry-landing"><img src="views/ferry-landing.webp" alt=""><strong data-i18n="sceneFerryLanding">Ferry landing</strong><span data-i18n="sceneFerryLandingDesc">Trace the boat’s reflection</span></a>
+      <a href="lab/?scene=weather-station"><img src="views/weather-station.webp" alt=""><strong data-i18n="sceneWeatherStation">Weather station</strong><span data-i18n="sceneWeatherStationDesc">Move the sun across the quay</span></a>
     </div>
   </main>
   <footer>
-    <span>The Lab runs in WebGL 2. Start with the <a href="guide/">17 interactive lessons</a> for shader basics.</span>
-    <a href="https://lettier.github.io/3d-game-shaders-for-beginners/">Original tutorial by David Lettier ↗</a>
+    <span><span data-i18n="footerPrefix">The Lab runs in WebGL 2. Start with the </span><a href="guide/" data-i18n="footerLessons">17 interactive lessons</a><span data-i18n="footerSuffix"> for shader basics.</span></span>
+    <a href="https://lettier.github.io/3d-game-shaders-for-beginners/" data-i18n="footerOriginal">Original tutorial by David Lettier ↗</a>
   </footer>
+  <script>
+    (() => {
+      const STORAGE_KEY = "lang";
+      const messages = {
+        en: {
+          htmlLang: "en",
+          pageTitle: "3D Game Shaders for Beginners · Scene studies",
+          pageDesc: "Explore five interactive WebGL scenes, inspect their 3D assets and compare shader effects.",
+          brand: "3D Game Shaders for Beginners",
+          navLabel: "Resources",
+          navProjects: "← Projects",
+          navGuide: "Shader Field Guide",
+          navLibrary: "Asset Library",
+          navGithub: "GitHub ↗",
+          langToggleText: "中文",
+          langToggleLang: "zh-Hans",
+          langToggleAria: "Switch language to Chinese",
+          eyebrow: "5 Interactive WebGL Scenes",
+          heroTitle: "Water dragon",
+          heroBody: "Follow a carved dragon through two leaps across a tiled pond. Pause mid‑dive to see how refraction bends its tail below the surface.",
+          heroLaunch: "Open Shader Lab",
+          heroInspect: "Inspect the dragon rig",
+          heroAlt: "A jade dragon rises above its reflection in the puppet maker’s courtyard.",
+          moreHeading: "More scenes",
+          sceneGlasshouse: "Glasshouse",
+          sceneGlasshouseDesc: "Pose the koi under water",
+          sceneNightMarket: "Night market",
+          sceneNightMarketDesc: "Compare the neon bloom",
+          sceneFerryLanding: "Ferry landing",
+          sceneFerryLandingDesc: "Trace the boat’s reflection",
+          sceneWeatherStation: "Weather station",
+          sceneWeatherStationDesc: "Move the sun across the quay",
+          footerPrefix: "The Lab runs in WebGL 2. Start with the ",
+          footerLessons: "17 interactive lessons",
+          footerSuffix: " for shader basics.",
+          footerOriginal: "Original tutorial by David Lettier ↗",
+        },
+        zh: {
+          htmlLang: "zh-Hans",
+          pageTitle: "3D 游戏着色器入门 · 场景研究",
+          pageDesc: "探索五个交互式 WebGL 场景，查看 3D 资产并实时对比着色器效果。",
+          brand: "3D 游戏着色器入门",
+          navLabel: "资源",
+          navProjects: "← 项目索引",
+          navGuide: "着色器指南",
+          navLibrary: "资产库",
+          navGithub: "GitHub ↗",
+          langToggleText: "EN",
+          langToggleLang: "en",
+          langToggleAria: "切换为英文",
+          eyebrow: "5 个交互式 WebGL 场景",
+          heroTitle: "水龙",
+          heroBody: "跟随雕龙两度跃过砖砌水池。在它俯冲入水时暂停，细看折射如何让水下的龙尾发生弯折。",
+          heroLaunch: "打开着色器实验室",
+          heroInspect: "查看水龙骨骼模型",
+          heroAlt: "偶师庭院的水池中，一条玉雕水龙腾跃而出，倒映在水面上。",
+          moreHeading: "更多场景",
+          sceneGlasshouse: "温室",
+          sceneGlasshouseDesc: "调整水下锦鲤的姿态",
+          sceneNightMarket: "夜市",
+          sceneNightMarketDesc: "对比霓虹泛光效果",
+          sceneFerryLanding: "渡口",
+          sceneFerryLandingDesc: "追踪小船的水面倒影",
+          sceneWeatherStation: "气象站",
+          sceneWeatherStationDesc: "移动码头上空的太阳",
+          footerPrefix: "实验室基于 WebGL 2 运行。如需了解着色器基础，可先从 ",
+          footerLessons: "17 节交互式课程",
+          footerSuffix: " 开始。",
+          footerOriginal: "David Lettier 原版教程 ↗",
+        },
+      };
+
+      const normalize = (value) => {
+        if (!value) return null;
+        const lower = value.toLowerCase();
+        if (lower === "zh" || lower.startsWith("zh-")) return "zh";
+        if (lower === "en" || lower.startsWith("en-")) return "en";
+        return null;
+      };
+
+      const resolveInitialLang = () => {
+        const param = normalize(new URLSearchParams(window.location.search).get("lang"));
+        if (param) return param;
+        try {
+          const stored = normalize(localStorage.getItem(STORAGE_KEY));
+          if (stored) return stored;
+        } catch {
+          /* ignore blocked storage */
+        }
+        return "en";
+      };
+
+      const descMeta = document.querySelector('meta[name="description"]');
+      const langToggle = document.getElementById("lang-toggle");
+      let lang = resolveInitialLang();
+
+      const applyLang = (nextLang) => {
+        lang = nextLang === "zh" ? "zh" : "en";
+        const dict = messages[lang];
+        document.documentElement.lang = dict.htmlLang;
+        document.title = dict.pageTitle;
+        if (descMeta) descMeta.content = dict.pageDesc;
+
+        for (const el of document.querySelectorAll("[data-i18n]")) {
+          const key = el.getAttribute("data-i18n");
+          if (key && key in dict) el.textContent = dict[key];
+        }
+        for (const el of document.querySelectorAll("[data-i18n-aria]")) {
+          const key = el.getAttribute("data-i18n-aria");
+          if (key && key in dict) el.setAttribute("aria-label", dict[key]);
+        }
+        for (const el of document.querySelectorAll("[data-i18n-alt]")) {
+          const key = el.getAttribute("data-i18n-alt");
+          if (key && key in dict) el.setAttribute("alt", dict[key]);
+        }
+        if (langToggle) {
+          langToggle.textContent = dict.langToggleText;
+          langToggle.lang = dict.langToggleLang;
+          langToggle.setAttribute("aria-label", dict.langToggleAria);
+        }
+      };
+
+      if (lang !== "en") applyLang(lang);
+
+      langToggle?.addEventListener("click", () => {
+        const nextLang = lang === "zh" ? "en" : "zh";
+        try {
+          localStorage.setItem(STORAGE_KEY, nextLang);
+        } catch {
+          /* ignore blocked storage */
+        }
+        try {
+          const url = new URL(window.location.href);
+          if (url.searchParams.has("lang")) {
+            url.searchParams.set("lang", nextLang);
+            history.replaceState(null, "", url);
+          }
+        } catch {
+          /* ignore history errors on restricted schemes */
+        }
+        applyLang(nextLang);
+      });
+
+      window.addEventListener("storage", (event) => {
+        if (event.key !== STORAGE_KEY) return;
+        const next = normalize(event.newValue);
+        if (next && next !== lang) applyLang(next);
+      });
+    })();
+  </script>
 </body>
 </html>
